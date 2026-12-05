@@ -13,9 +13,9 @@ index.html / specimens.html   認識庫蠓／標本影像
 style.css             兩頁共用樣式
 images/               標本圖片（每標本一個子資料夾，≤200KB PNG）
 image_for_web/        網頁插圖
-maintenance_tool.py   維護工具（啟動維護工具.bat）
+maintenance_tool.py   維護工具（啟動維護工具.vbs）
 build.ps1             產生 manifest.json + data.js
-page_editor.py        網頁內容編輯器（編輯網頁內容.bat；editor/ 為注入的 JS/CSS）
+page_editor.py        網頁內容編輯器（編輯網頁內容.vbs；editor/ 為注入的 JS/CSS）
 add_scalebar.py       旋轉並加比例尺（不上傳 git）
 玻片標本清單 (slide mount).csv   Google Sheets 離線備援
 RAW image/            原始照片（不上傳 git）
