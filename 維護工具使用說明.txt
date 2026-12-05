@@ -2,7 +2,7 @@
 ================================
 
 【啟動】
-  雙擊「啟動維護工具.bat」。
+  雙擊「啟動維護工具.vbs」（不會跳出黑色視窗）。
   需先安裝：Python 3、Git、pip install pillow
 
 【1. 同步 Google Sheets】
@@ -21,7 +21,7 @@
   在 images/ 手動刪除的照片也會一併同步刪除。
 
 【4. 編輯網頁內容（像改簡報一樣）】
-  雙擊「編輯網頁內容.bat」，或在維護工具按「開啟網頁編輯器」。
+  雙擊「編輯網頁內容.vbs」，或在維護工具按「開啟網頁編輯器」。
   瀏覽器會打開網站，虛線框起來的文字都能直接點進去修改：
     - 選取文字後，上方小工具列可設粗體、斜體（學名）、加連結
     - Enter 新增段落、Shift+Enter 換行；工具列的「刪除」可刪掉整段
@@ -30,7 +30,7 @@
     - 上方選單可切換到另一頁繼續編輯（記得先儲存）
   改好之後回維護工具按步驟 3「同步到 GitHub」，網站約 1～2 分鐘後更新。
   標本資料（名稱、採集資訊等）仍在 Google Sheets 修改。
-  關閉編輯器的黑色視窗即結束。
+  編輯完按網頁下方的「⏻ 結束編輯器」；直接關掉分頁，約 3 分鐘後也會自動結束。
 
 【指定封面圖】
   把該張照片檔名前面加「0.」（例如 0.wings.png），再執行步驟 3。
@@ -40,7 +40,7 @@
   RAW image\ 和 add_scalebar.py 沒有上傳，需要時另外用隨身碟複製。
 
 【常見問題】
-  bat 沒開視窗：確認已安裝 Python 與 Pillow。
+  雙擊 vbs 沒反應：確認已安裝 Python（安裝時勾選 Add python.exe to PATH）與 Pillow。
   push 出現「Please tell me who you are」：
     git config --global user.email "your@email.com"
     git config --global user.name  "Your Name"

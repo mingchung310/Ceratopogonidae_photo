@@ -283,9 +283,10 @@
   const modeBtn = $('button', { type: 'button', textContent: '👁 預覽' });
   const discardBtn = $('button', { type: 'button', textContent: '↩ 放棄修改' });
   const helpBtn = $('button', { type: 'button', textContent: '？說明' });
+  const quitBtn = $('button', { type: 'button', className: 'ped-danger', textContent: '⏻ 結束編輯器' });
   bar.append(
     $('span', { className: 'ped-badge', textContent: '✏️ 編輯模式 · ' + CFG.file }),
-    statusEl, saveBtn, modeBtn, discardBtn, helpBtn,
+    statusEl, saveBtn, modeBtn, discardBtn, helpBtn, quitBtn,
   );
   const help = $('div', { className: 'ped-ui ped-help', innerHTML: `
     <b>怎麼用</b>
@@ -298,6 +299,7 @@
       <li>按 <b>💾 儲存</b> 或 <b>Ctrl+S</b> 寫回 HTML 檔，每次儲存前都會自動備份到 editor_backups/。</li>
       <li>上方選單可以切換到其他頁面繼續編輯（記得先儲存）。</li>
       <li>改好之後，打開維護工具按「同步到 GitHub」，網站約 1～2 分鐘後更新。</li>
+      <li>編輯完按「⏻ 結束編輯器」關閉（直接關分頁，幾分鐘後也會自動關閉）。</li>
       <li>標本資料（名稱、採集資訊等）來自 Google Sheets，請到 Sheets 修改。</li>
     </ul>` });
   const toastEl = $('div', { className: 'ped-ui ped-toast' });
@@ -311,6 +313,17 @@
   }
 
   saveBtn.onclick = save;
+  quitBtn.onclick = async () => {
+    if (refreshStatus() && !confirm('還有修改沒有儲存，確定要結束嗎？（未儲存的修改會消失）')) return;
+    try { await post('/__editor__/quit', {}); } catch (_) {}
+    window.removeEventListener('beforeunload', beforeUnload);
+    clearInterval(pingTimer);
+    document.body.innerHTML = '<div style="max-width:520px;margin:20vh auto;text-align:center;color:#e8e4da;'
+      + 'font-family:Microsoft JhengHei,sans-serif;line-height:1.8"><h2 style="color:#e8c96d">網頁編輯器已關閉</h2>'
+      + '<p>可以關掉這個分頁了。<br>要發布到網站，請在維護工具按「同步到 GitHub」。</p></div>';
+  };
+  // 定時告訴編輯器「分頁還開著」；分頁都關掉後編輯器會自動結束
+  const pingTimer = setInterval(() => fetch('/__editor__/ping').catch(() => {}), 15000);
   modeBtn.onclick = () => setEditing(!editing);
   helpBtn.onclick = () => help.classList.toggle('ped-open');
   discardBtn.onclick = () => {

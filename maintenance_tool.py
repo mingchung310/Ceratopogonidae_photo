@@ -6,7 +6,23 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, scrolledtext
 import pathlib, io, subprocess, threading, json, sys, datetime
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:
+    # 用 pythonw 啟動時沒有黑色視窗可顯示錯誤，改用對話框提醒
+    _r = tk.Tk(); _r.withdraw()
+    messagebox.showerror("缺少 Pillow",
+                         "維護工具需要 Pillow 套件。\n\n請在命令提示字元執行：\n  pip install pillow")
+    sys.exit(1)
+
+# Windows 上執行 git / PowerShell 時不要跳出黑色視窗
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def _run(cmd, **kw):
+    kw.setdefault("creationflags", _NO_WINDOW)
+    kw.setdefault("stdin", subprocess.DEVNULL)
+    return subprocess.run(cmd, **kw)
 
 BASE         = pathlib.Path(__file__).parent
 IMG_DIR      = BASE / "images"
@@ -67,7 +83,7 @@ def fix_case_mismatches() -> list[str]:
     每次同步到 GitHub 前自動執行，回傳修正過的路徑清單（供記錄用），
     沒有問題時回傳空清單。
     """
-    tracked = subprocess.run(
+    tracked = _run(
         ["git", "-c", "core.quotepath=false", "ls-files", "--",
          "images"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -94,11 +110,11 @@ def fix_case_mismatches() -> list[str]:
             continue   # 磁碟上找不到對應檔案，或大小寫本來就一致
         # 大小寫不一致：Windows 不能一步把大小寫改回去，用兩段式改名
         tmp_path = disk_path + ".casefix_tmp"
-        r1 = subprocess.run(["git", "mv", git_path, tmp_path],
+        r1 = _run(["git", "mv", git_path, tmp_path],
                             capture_output=True, text=True, cwd=str(BASE))
         if r1.returncode != 0:
             continue
-        r2 = subprocess.run(["git", "mv", tmp_path, disk_path],
+        r2 = _run(["git", "mv", tmp_path, disk_path],
                             capture_output=True, text=True, cwd=str(BASE))
         if r2.returncode == 0:
             fixed.append(f"{git_path} → {disk_path}")
@@ -328,7 +344,7 @@ class App(tk.Tk):
         self.after(0, _)
 
     def _run_ps(self) -> bool:
-        r = subprocess.run(
+        r = _run(
             ["powershell", "-ExecutionPolicy", "Bypass", "-File", str(BUILD_PS)],
             capture_output=True, text=True, cwd=str(BASE))
         for line in r.stdout.strip().splitlines():
@@ -338,7 +354,7 @@ class App(tk.Tk):
         return r.returncode == 0
 
     def _git(self, *args) -> bool:
-        r = subprocess.run(["git"] + list(args), capture_output=True,
+        r = _run(["git"] + list(args), capture_output=True,
                            text=True, encoding="utf-8", errors="replace",
                            cwd=str(BASE))
         out = (r.stdout or "") + (r.stderr or "")
@@ -557,10 +573,13 @@ class App(tk.Tk):
     # ── 4. 網頁編輯器 ────────────────────────────────────────────────────────
 
     def _open_editor(self):
-        flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
-        subprocess.Popen([sys.executable, str(BASE / "page_editor.py")],
-                         cwd=str(BASE), creationflags=flags)
-        self._log("\n▶ 已開啟網頁編輯器（瀏覽器稍後會打開；關閉編輯器的黑色視窗即結束）")
+        exe = pathlib.Path(sys.executable)
+        pyw = exe.with_name("pythonw.exe")
+        subprocess.Popen([str(pyw if pyw.exists() else exe), str(BASE / "page_editor.py")],
+                         cwd=str(BASE), creationflags=_NO_WINDOW,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+        self._log("\n▶ 已開啟網頁編輯器（瀏覽器稍後會打開；按編輯器下方的「結束編輯器」即關閉）")
 
     # ── 3. 同步到 GitHub ─────────────────────────────────────────────────────
 
@@ -597,7 +616,7 @@ class App(tk.Tk):
                       "manifest.json", "data.js", "lastupdated.js")
 
             # 顯示已暫存清單（方便診斷）
-            r = subprocess.run(
+            r = _run(
                 ["git", "status", "--short"],
                 capture_output=True, text=True, cwd=str(BASE))
             staged_lines = [ln for ln in r.stdout.strip().splitlines()
@@ -612,7 +631,7 @@ class App(tk.Tk):
             # ── 3. 確認並提交（75%）────────────────────────────────────
             self._set_progress(3, TOTAL, "3/4 提交中…")
             self._log("  確認是否有需要提交的內容…")
-            has_changes = subprocess.run(
+            has_changes = _run(
                 ["git", "diff", "--cached", "--quiet"], cwd=str(BASE)).returncode != 0
             if not has_changes:
                 self._log("  沒有需要同步的變更")

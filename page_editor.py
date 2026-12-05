@@ -2,8 +2,9 @@
 """
 網頁內容編輯器（像改簡報一樣直接改網頁）
 
-雙擊「編輯網頁內容.bat」啟動。瀏覽器會打開網站，點文字即可修改，
+雙擊「編輯網頁內容.vbs」啟動（不會跳出黑色視窗）。瀏覽器會打開網站，點文字即可修改，
 按「儲存」或 Ctrl+S 會直接寫回 index.html 等檔案。
+按編輯器下方的「結束編輯器」關閉；關掉分頁幾分鐘後也會自動結束。
 
 - 只在本機執行（127.0.0.1），不對外開放
 - 每次儲存前，原檔會先備份到 editor_backups/
@@ -25,6 +26,8 @@ import shutil
 import socketserver
 import sys
 import threading
+import time
+import urllib.request
 import webbrowser
 from html.parser import HTMLParser
 
@@ -34,6 +37,20 @@ BACKUP_DIR = BASE / "editor_backups"
 UPLOAD_DIR = BASE / "image_for_web"
 PORT = 8090
 TOKEN = secrets.token_hex(16)
+IDLE_EXIT_SECONDS = 180      # 所有編輯分頁都關掉後，過多久自動結束
+PING_REPLY = b"page-editor-ok"
+
+_last_ping = time.monotonic()
+_server = None
+
+
+def log(msg):
+    """用 pythonw 啟動時沒有主控台，print 會出錯，所以先確認。"""
+    if sys.stdout is not None:
+        try:
+            print(msg, flush=True)
+        except Exception:
+            pass
 
 VOID_TAGS = {
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link",
@@ -283,7 +300,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                    "application/json; charset=utf-8")
 
     def do_GET(self):
+        global _last_ping
         path = self.path.split("?")[0]
+        if path == "/__editor__/ping":
+            _last_ping = time.monotonic()
+            return self._send(200, PING_REPLY, "text/plain")
         if path.startswith("/__editor__/"):
             name = path[len("/__editor__/"):]
             f = EDITOR_DIR / name
@@ -319,6 +340,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             body = json.loads(self.rfile.read(length).decode("utf-8"))
             if self.path == "/__editor__/save":
                 return self._json(200, self._save(body))
+            if self.path == "/__editor__/quit":
+                threading.Thread(target=_server.shutdown, daemon=True).start()
+                return self._json(200, {"ok": True})
             if self.path == "/__editor__/upload":
                 data = base64.b64decode(body["data"])
                 return self._json(200, {"src": save_upload(body["name"], data)})
@@ -342,8 +366,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         shutil.copy2(target, BACKUP_DIR / f"{target.stem}_{stamp_}.html")
         new_raw = new_text.encode("utf-8")
         target.write_bytes(new_raw)
-        print(f"[{datetime.datetime.now():%H:%M:%S}] 已儲存 {target.name}"
-              f"（{len(body.get('ops', []))} 處修改，備份於 editor_backups/）")
+        log(f"[{datetime.datetime.now():%H:%M:%S}] 已儲存 {target.name}"
+            f"（{len(body.get('ops', []))} 處修改，備份於 editor_backups/）")
         return {"ok": True, "hash": file_hash(new_raw)}
 
 
@@ -351,32 +375,59 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
 
 
+def _already_running(port):
+    """編輯器已經開著時，只要再打開瀏覽器就好，不要開第二個。"""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/__editor__/ping", timeout=1) as r:
+            return r.read() == PING_REPLY
+    except Exception:
+        return False
+
+
+def _idle_watch():
+    """編輯分頁每 15 秒回報一次；全部關掉一段時間後自動結束，不會一直佔著背景。"""
+    while True:
+        time.sleep(10)
+        if time.monotonic() - _last_ping > IDLE_EXIT_SECONDS:
+            log("沒有開著的編輯分頁，編輯器自動結束。")
+            _server.shutdown()
+            return
+
+
 def main():
+    global _server
+    open_browser = "--no-browser" not in sys.argv
+    for port in range(PORT, PORT + 20):
+        if _already_running(port):
+            if open_browser:
+                webbrowser.open(f"http://127.0.0.1:{port}/index.html")
+            return
     handler = functools.partial(Handler, directory=str(BASE))
-    server = None
     for port in range(PORT, PORT + 20):
         try:
-            server = Server(("127.0.0.1", port), handler)
+            _server = Server(("127.0.0.1", port), handler)
             break
         except OSError:
             continue
-    if server is None:
-        print("找不到可用的連接埠")
+    if _server is None:
+        log("找不到可用的連接埠")
         sys.exit(1)
-    url = f"http://127.0.0.1:{server.server_address[1]}/index.html"
-    print("=" * 56)
-    print("  網頁內容編輯器已啟動")
-    print(f"  網址：{url}")
-    print("  點網頁上的文字就能修改，按「儲存」寫回 HTML 檔。")
-    print("  改完後用維護工具「同步到 GitHub」發布到網站。")
-    print("  關閉這個視窗即結束編輯器。")
-    print("=" * 56)
-    if "--no-browser" not in sys.argv:
+    url = f"http://127.0.0.1:{_server.server_address[1]}/index.html"
+    log("=" * 56)
+    log("  網頁內容編輯器已啟動")
+    log(f"  網址：{url}")
+    log("  點網頁上的文字就能修改，按「儲存」寫回 HTML 檔。")
+    log("  改完後用維護工具「同步到 GitHub」發布到網站。")
+    log("  按網頁下方的「結束編輯器」即關閉。")
+    log("=" * 56)
+    if open_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    threading.Thread(target=_idle_watch, daemon=True).start()
     try:
-        server.serve_forever()
+        _server.serve_forever()
     except KeyboardInterrupt:
         pass
+    _server.server_close()
 
 
 if __name__ == "__main__":
