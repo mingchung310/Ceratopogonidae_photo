@@ -23,14 +23,15 @@ RAW image/            原始照片（不上傳 git）
 
 ## 日常操作
 
-用 `python maintenance_tool.py`（需 `pip install pillow`）：
+雙擊 `啟動維護工具.vbs`（或 `python maintenance_tool.py`，需 `pip install pillow`）：
 
 1. 同步 Google Sheets
 2. 壓縮照片並放入 `images/<標本ID>/`
-3. 同步到 GitHub
+3. 同步到 GitHub（含網頁編輯器改過的內容）
+4. 開啟網頁編輯器
 
 只改標本資料：直接改 Google Sheets，線上版自動更新。
-改網頁文字／插圖：`python page_editor.py`（本機 127.0.0.1:8090），在瀏覽器點文字直接改、存回 HTML；
+改網頁文字／插圖：維護工具第 4 步，或 `python page_editor.py`（本機 127.0.0.1:8090），在瀏覽器點文字直接改、存回 HTML；
 備份在 `editor_backups/`（不上傳 git）。編輯器只在本機注入，線上網站不載入 `editor/`。
 本機預覽：雙擊 `index.html`，或 `launch.bat`（localhost:8080）。
 
@@ -45,4 +46,6 @@ RAW image/            原始照片（不上傳 git）
 
 ## 舊版
 
-簡化前的完整版（含互動檢索表、多視窗比對、分類頁）保存在 git 標籤 `v1-完整版`。
+2026-12-06 起 git 歷史已重設，只從目前版本開始，GitHub 上沒有舊版。
+簡化前的完整版（含互動檢索表、多視窗比對、分類頁）與完整舊歷史只備份在 MiniPC：
+`E:\Ceratopogonidae_git_backup_20261206\`（`full_history.bundle` 可用 `git clone` 還原；`v1-完整版.zip` 為舊版檔案）。
