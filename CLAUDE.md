@@ -9,15 +9,12 @@
 ## 檔案
 
 ```
-index.html / taxonomy.html / specimens.html   認識庫蠓／分類／標本影像
-style.css             三頁共用樣式
+index.html / specimens.html   認識庫蠓／標本影像
+style.css             兩頁共用樣式
 images/               標本圖片（每標本一個子資料夾，≤200KB PNG）
-species_photos/       種級代表照
 image_for_web/        網頁插圖
 maintenance_tool.py   維護工具（啟動維護工具.bat）
 build.ps1             產生 manifest.json + data.js
-process_raw.py        壓縮 RAW image/ 內的照片
-gen_species_plate.py  產生 species_plate.js
 add_scalebar.py       旋轉並加比例尺（不上傳 git）
 玻片標本清單 (slide mount).csv   Google Sheets 離線備援
 RAW image/            原始照片（不上傳 git）
@@ -36,7 +33,7 @@ RAW image/            原始照片（不上傳 git）
 
 ## 注意事項
 
-- `data.js`、`manifest.json`、`species_plate.js`、`lastupdated.js` 由腳本產生，不要手動改
+- `data.js`、`manifest.json`、`lastupdated.js` 由腳本產生，不要手動改
 - 標本資料夾名稱須和 Sheets 的「Cd+No.」完全一致（含大小寫）
 - Windows 不分大小寫、GitHub Pages 分大小寫；請用維護工具推送（會自動修正大小寫）
 - 封面圖：資料夾內名稱最小者；加 `0.` 前綴可指定
@@ -45,4 +42,4 @@ RAW image/            原始照片（不上傳 git）
 
 ## 舊版
 
-簡化前的完整版（含互動檢索表、多視窗比對）保存在 git 標籤 `v1-完整版`。
+簡化前的完整版（含互動檢索表、多視窗比對、分類頁）保存在 git 標籤 `v1-完整版`。

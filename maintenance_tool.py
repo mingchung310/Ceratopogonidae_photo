@@ -11,7 +11,6 @@ from PIL import Image
 BASE         = pathlib.Path(__file__).parent
 IMG_DIR      = BASE / "images"
 BUILD_PS     = BASE / "build.ps1"
-GEN_PLATE    = BASE / "gen_species_plate.py"
 MAX_BYTES    = 200 * 1024
 IMG_EXTS     = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"}
 
@@ -56,7 +55,7 @@ def rebuild_manifest():
 
 def fix_case_mismatches() -> list[str]:
     """
-    修正 git 索引裡 images/、species_photos/ 路徑的大小寫，
+    修正 git 索引裡 images/ 路徑的大小寫，
     和磁碟上實際檔名／資料夾名不一致的情況。
 
     起因：Windows 檔案系統不分大小寫，若資料夾整個改過大小寫
@@ -70,14 +69,14 @@ def fix_case_mismatches() -> list[str]:
     """
     tracked = subprocess.run(
         ["git", "-c", "core.quotepath=false", "ls-files", "--",
-         "images", "species_photos"],
+         "images"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         cwd=str(BASE)
     ).stdout.splitlines()
 
     # 建立「小寫路徑 → 磁碟上實際大小寫路徑」對照表
     disk_by_lower = {}
-    for root_name in ("images", "species_photos"):
+    for root_name in ("images",):
         root = BASE / root_name
         if not root.exists():
             continue
@@ -351,24 +350,9 @@ class App(tk.Tk):
         ok = self._run_ps()
         if ok:
             self._log("✓ 完成，本機離線版已更新")
-            # 依最新資料庫種名同步「種級代表照」清單與資料夾
-            self._sync_species_plate()
         else:
             self._log("✗ 失敗，請確認網路連線")
         self._idle("✓ 同步完成" if ok else "✗ 同步失敗")
-
-    def _sync_species_plate(self):
-        """重建 species_plate.js 並補齊 species_photos/ 資料夾（依 data.js 種名）。"""
-        try:
-            r = subprocess.run([sys.executable, str(GEN_PLATE)],
-                               capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", cwd=str(BASE))
-            for line in (r.stdout or "").strip().splitlines():
-                self._log("  " + line)
-            if r.returncode != 0:
-                self._log(f"  [提醒] 種級代表照同步失敗：{(r.stderr or '').strip()}")
-        except Exception as e:
-            self._log(f"  [提醒] 種級代表照同步失敗：{e}")
 
     # ── 2. 壓縮照片 ──────────────────────────────────────────────────────────
 
@@ -590,9 +574,9 @@ class App(tk.Tk):
             # ── 2. 暫存所有變更（50%）──────────────────────────────────
             self._set_progress(2, TOTAL, "2/4 暫存變更…")
             self._stamp_lastupdated()
-            self._log("  暫存 images/ species_photos/ manifest.json data.js species_plate.js lastupdated.js …")
-            self._git("add", "-A", "images/", "species_photos/",
-                      "manifest.json", "data.js", "species_plate.js", "lastupdated.js")
+            self._log("  暫存 images/ manifest.json data.js lastupdated.js …")
+            self._git("add", "-A", "images/",
+                      "manifest.json", "data.js", "lastupdated.js")
 
             # 顯示已暫存清單（方便診斷）
             r = subprocess.run(
