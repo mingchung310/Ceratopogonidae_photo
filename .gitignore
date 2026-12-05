@@ -16,3 +16,6 @@ dist/
 *.spec
 __pycache__/
 *.exe
+
+# 網頁編輯器的自動備份
+editor_backups/
