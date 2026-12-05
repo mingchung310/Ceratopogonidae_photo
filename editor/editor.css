@@ -1,0 +1,91 @@
+/* 網頁內容編輯器的外觀（只在編輯器中載入） */
+body.ped-on { padding-bottom: 64px; }
+
+.ped-editable {
+  outline: 1px dashed rgba(201, 168, 76, 0.35);
+  outline-offset: 3px;
+  border-radius: 2px;
+  cursor: text;
+  transition: outline-color .15s, background .15s;
+}
+.ped-editable:hover { outline-color: rgba(232, 201, 109, 0.85); }
+.ped-editable.ped-current,
+.ped-editable:focus {
+  outline: 2px solid #e8c96d;
+  background: rgba(232, 201, 109, 0.06);
+}
+.ped-editable[data-ed-new] { outline-color: #6dc98a; }
+img.ped-img { cursor: pointer; outline: 1px dashed rgba(201, 168, 76, 0.35); outline-offset: 2px; }
+img.ped-img:hover { outline: 3px solid #e8c96d; }
+
+body.ped-preview .ped-editable,
+body.ped-preview img.ped-img { outline: none !important; background: none !important; cursor: auto; }
+
+.ped-ui, .ped-ui * {
+  font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  box-sizing: border-box;
+}
+.ped-ui button {
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #3a4670;
+  background: #1e2740;
+  color: #e8e4da;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ped-ui button:hover:not(:disabled) { border-color: #e8c96d; }
+.ped-ui button:disabled { opacity: .45; cursor: default; }
+.ped-ui button.ped-primary { background: #c9a84c; border-color: #c9a84c; color: #0b0f1e; font-weight: bold; }
+.ped-ui button.ped-danger:hover { border-color: #e06c6c; color: #ff9b9b; }
+
+.ped-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10000;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 16px;
+  background: #151b30; border-top: 2px solid #c9a84c;
+  box-shadow: 0 -6px 24px rgba(0,0,0,.45);
+}
+.ped-badge { color: #e8c96d; font-weight: bold; font-size: 14px; margin-right: auto; }
+.ped-status { color: #8a9bb0; font-size: 14px; }
+.ped-status.ped-dirty { color: #ffb86b; font-weight: bold; }
+
+.ped-fmt {
+  position: fixed; z-index: 10001; display: none; gap: 4px;
+  padding: 4px; background: #0b0f1e; border: 1px solid #c9a84c; border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.5);
+}
+.ped-fmt button { padding: 4px 10px; }
+
+.ped-imgpanel {
+  position: fixed; z-index: 10002; right: 20px; bottom: 80px; width: 340px;
+  display: none; padding: 14px;
+  background: #151b30; border: 1px solid #c9a84c; border-radius: 10px; color: #e8e4da;
+  box-shadow: 0 10px 40px rgba(0,0,0,.6);
+}
+.ped-imgpanel-title { font-weight: bold; color: #e8c96d; margin-bottom: 8px; }
+.ped-imgpanel img { display: block; width: 100%; max-height: 180px; object-fit: contain; background: #0b0f1e; border-radius: 6px; margin-bottom: 10px; }
+.ped-imgpanel label { display: block; font-size: 13px; color: #8a9bb0; margin: 12px 0 4px; }
+.ped-imgpanel input[type=text] {
+  width: 100%; padding: 6px 8px; font-size: 14px;
+  background: #0b0f1e; color: #e8e4da; border: 1px solid #3a4670; border-radius: 6px;
+}
+.ped-imgpanel .ped-hint { font-size: 12px; color: #8a9bb0; margin: 10px 0; line-height: 1.5; }
+.ped-imgpanel > button { width: 100%; margin-top: 4px; }
+
+.ped-help {
+  position: fixed; z-index: 10002; right: 20px; bottom: 80px; width: 420px; max-width: calc(100vw - 40px);
+  display: none; padding: 14px 18px; font-size: 14px; line-height: 1.7;
+  background: #151b30; border: 1px solid #c9a84c; border-radius: 10px; color: #e8e4da;
+  box-shadow: 0 10px 40px rgba(0,0,0,.6);
+}
+.ped-help.ped-open { display: block; }
+.ped-help ul { margin: 6px 0 0 18px; padding: 0; }
+
+.ped-toast {
+  position: fixed; z-index: 10003; left: 50%; bottom: 80px; transform: translateX(-50%);
+  display: none; padding: 10px 18px; border-radius: 8px; font-size: 15px;
+  background: #2f6b45; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.5);
+}
+.ped-toast.ped-bad { background: #8a2f2f; }

@@ -15,6 +15,7 @@ images/               標本圖片（每標本一個子資料夾，≤200KB PNG�
 image_for_web/        網頁插圖
 maintenance_tool.py   維護工具（啟動維護工具.bat）
 build.ps1             產生 manifest.json + data.js
+page_editor.py        網頁內容編輯器（編輯網頁內容.bat；editor/ 為注入的 JS/CSS）
 add_scalebar.py       旋轉並加比例尺（不上傳 git）
 玻片標本清單 (slide mount).csv   Google Sheets 離線備援
 RAW image/            原始照片（不上傳 git）
@@ -29,6 +30,8 @@ RAW image/            原始照片（不上傳 git）
 3. 同步到 GitHub
 
 只改標本資料：直接改 Google Sheets，線上版自動更新。
+改網頁文字／插圖：`python page_editor.py`（本機 127.0.0.1:8090），在瀏覽器點文字直接改、存回 HTML；
+備份在 `editor_backups/`（不上傳 git）。編輯器只在本機注入，線上網站不載入 `editor/`。
 本機預覽：雙擊 `index.html`，或 `launch.bat`（localhost:8080）。
 
 ## 注意事項

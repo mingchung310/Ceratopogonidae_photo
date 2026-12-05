@@ -262,12 +262,22 @@ class App(tk.Tk):
         self.compress_btn.pack(anchor="w", pady=(8, 0))
 
         # ── 3. 同步到 GitHub ─────────────────────────────────────────────
-        f3 = ttk.LabelFrame(inner, text=" 3. 同步 images 到 GitHub ", padding=10)
+        f3 = ttk.LabelFrame(inner, text=" 3. 同步到 GitHub ", padding=10)
         f3.pack(fill="x", **P)
-        ttk.Label(f3, text="將 images/ 的新增與刪除同步推送到 GitHub。",
+        ttk.Label(f3, text="將 images/ 的新增與刪除，以及網頁編輯器改過的內容推送到 GitHub。",
                   foreground="gray").pack(anchor="w")
         ttk.Button(f3, text="同步到 GitHub", width=14,
                    command=lambda: self._bg(self._sync_github)
+                   ).pack(anchor="w", pady=(8, 0))
+
+        # ── 4. 編輯網頁內容 ──────────────────────────────────────────────
+        f4 = ttk.LabelFrame(inner, text=" 4. 編輯網頁內容 ", padding=10)
+        f4.pack(fill="x", **P)
+        ttk.Label(f4, text="在瀏覽器中直接點文字、換圖片，像改簡報一樣修改網頁。\n"
+                           "改好按儲存後，再按上面的「同步到 GitHub」發布。",
+                  foreground="gray").pack(anchor="w")
+        ttk.Button(f4, text="開啟網頁編輯器", width=14,
+                   command=self._open_editor
                    ).pack(anchor="w", pady=(8, 0))
 
     # ── 工具 ──────────────────────────────────────────────────────────────────
@@ -544,6 +554,14 @@ class App(tk.Tk):
 
         self._set_state(self.compress_btn, "normal")
 
+    # ── 4. 網頁編輯器 ────────────────────────────────────────────────────────
+
+    def _open_editor(self):
+        flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+        subprocess.Popen([sys.executable, str(BASE / "page_editor.py")],
+                         cwd=str(BASE), creationflags=flags)
+        self._log("\n▶ 已開啟網頁編輯器（瀏覽器稍後會打開；關閉編輯器的黑色視窗即結束）")
+
     # ── 3. 同步到 GitHub ─────────────────────────────────────────────────────
 
     def _sync_github(self):
@@ -574,8 +592,8 @@ class App(tk.Tk):
             # ── 2. 暫存所有變更（50%）──────────────────────────────────
             self._set_progress(2, TOTAL, "2/4 暫存變更…")
             self._stamp_lastupdated()
-            self._log("  暫存 images/ manifest.json data.js lastupdated.js …")
-            self._git("add", "-A", "images/",
+            self._log("  暫存 images/ image_for_web/ 網頁 HTML manifest.json data.js lastupdated.js …")
+            self._git("add", "-A", "images/", "image_for_web/", "*.html",
                       "manifest.json", "data.js", "lastupdated.js")
 
             # 顯示已暫存清單（方便診斷）
@@ -601,7 +619,7 @@ class App(tk.Tk):
                 result[0] = "無需同步"
                 return
 
-            if not self._git("commit", "-m", "同步 images 到 GitHub"):
+            if not self._git("commit", "-m", "同步網站內容到 GitHub"):
                 result[0] = "✗ commit 失敗"
                 return
 
