@@ -11,10 +11,7 @@ from PIL import Image
 BASE         = pathlib.Path(__file__).parent
 IMG_DIR      = BASE / "images"
 BUILD_PS     = BASE / "build.ps1"
-GEN_KEY      = BASE / "gen_keymatrix.py"
 GEN_PLATE    = BASE / "gen_species_plate.py"
-MATRIX_XLSX  = BASE / "Culicoides 特徵矩陣.xlsx"
-KEYMATRIX_JS = BASE / "keymatrix.js"
 MAX_BYTES    = 200 * 1024
 IMG_EXTS     = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"}
 
@@ -227,21 +224,10 @@ class App(tk.Tk):
         # ── 1. Google Sheets 同步 ────────────────────────────────────────
         f1 = ttk.LabelFrame(inner, text=" 1. 同步 Google Sheets ", padding=10)
         f1.pack(fill="x", **P)
-        ttk.Label(f1, text="下載最新資料，更新本機離線版 index.html 的顯示內容。",
+        ttk.Label(f1, text="下載最新資料，更新本機離線版的標本資料。",
                   foreground="gray").pack(anchor="w")
         ttk.Button(f1, text="立即同步", width=14,
                    command=lambda: self._bg(self._sync_sheets)
-                   ).pack(anchor="w", pady=(8, 0))
-
-        # ── 1b. 同步檢索表特徵矩陣 ────────────────────────────────────────
-        fk = ttk.LabelFrame(inner, text=" 檢索表：同步特徵矩陣 ", padding=10)
-        fk.pack(fill="x", **P)
-        ttk.Label(fk,
-                  text="改完「Culicoides 特徵矩陣.xlsx」後按此：重建 keymatrix.js\n"
-                       "並推送到 GitHub，線上 key.html 的種級矩陣檢索即會更新。",
-                  foreground="gray", justify="left").pack(anchor="w")
-        ttk.Button(fk, text="重建並推送", width=14,
-                   command=lambda: self._bg(self._sync_keymatrix)
                    ).pack(anchor="w", pady=(8, 0))
 
         # ── 2. 壓縮照片 ──────────────────────────────────────────────────
@@ -283,17 +269,6 @@ class App(tk.Tk):
                   foreground="gray").pack(anchor="w")
         ttk.Button(f3, text="同步到 GitHub", width=14,
                    command=lambda: self._bg(self._sync_github)
-                   ).pack(anchor="w", pady=(8, 0))
-
-        # ── 匯出可攜版 ───────────────────────────────────────────────────
-        fe = ttk.LabelFrame(inner, text=" 匯出可攜版（搬到離線電腦用）", padding=10)
-        fe.pack(fill="x", **P)
-        ttk.Label(fe,
-                  text="把離線運作所需的檔案整包複製到指定位置（例如隨身碟）。\n"
-                       "自動排除 RAW image\\ 等大型/暫存檔，含網站、維護工具與離線備援 CSV。",
-                  foreground="gray", justify="left").pack(anchor="w")
-        ttk.Button(fe, text="匯出可攜版…", width=14,
-                   command=self._export_portable
                    ).pack(anchor="w", pady=(8, 0))
 
     # ── 工具 ──────────────────────────────────────────────────────────────────
@@ -394,59 +369,6 @@ class App(tk.Tk):
                 self._log(f"  [提醒] 種級代表照同步失敗：{(r.stderr or '').strip()}")
         except Exception as e:
             self._log(f"  [提醒] 種級代表照同步失敗：{e}")
-
-    # ── 1b. 同步檢索表特徵矩陣（xlsx → keymatrix.js → GitHub）─────────────────
-
-    def _sync_keymatrix(self):
-        result = ["待命"]   # finally 用
-        try:
-            self._busy("重建 keymatrix.js 中…")
-            self._log("\n▶ 同步檢索表特徵矩陣 …")
-
-            if not MATRIX_XLSX.exists():
-                self._log(f"  [錯誤] 找不到 {MATRIX_XLSX.name}")
-                result[0] = "✗ 找不到 xlsx"
-                return
-
-            # 1) 由 xlsx 重建 keymatrix.js
-            r = subprocess.run([sys.executable, str(GEN_KEY)],
-                               capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", cwd=str(BASE))
-            for line in (r.stdout or "").strip().splitlines():
-                self._log(f"  {line}")
-            if r.returncode != 0:
-                self._log(f"  [錯誤] {(r.stderr or '').strip()}")
-                self._log("  （xlsx 結構可能有誤，已中止，未推送）")
-                result[0] = "✗ 產生失敗"
-                return
-
-            # 2) 暫存 keymatrix.js 與 xlsx
-            self._busy("提交並推送到 GitHub 中…")
-            self._stamp_lastupdated()
-            self._git("add", str(KEYMATRIX_JS.name), str(MATRIX_XLSX.name), "lastupdated.js")
-
-            has_changes = subprocess.run(
-                ["git", "diff", "--cached", "--quiet"], cwd=str(BASE)
-            ).returncode != 0
-            if not has_changes:
-                self._log("  沒有需要同步的變更（內容與線上相同）")
-                result[0] = "無需同步"
-                return
-
-            # 3) commit + push
-            if not self._git("commit", "-m", "同步檢索表特徵矩陣 → keymatrix.js"):
-                result[0] = "✗ commit 失敗"
-                return
-            ok = self._git("push")
-            self._log("✓ 已推送，線上 key.html 的種級矩陣檢索將更新"
-                      if ok else "✗ push 失敗，請確認網路或權限")
-            result[0] = "✓ 檢索表已同步" if ok else "✗ push 失敗"
-
-        except Exception as e:
-            self._log(f"  [未預期錯誤] {e}")
-            result[0] = "✗ 發生錯誤"
-        finally:
-            self._idle(result[0])
 
     # ── 2. 壓縮照片 ──────────────────────────────────────────────────────────
 
@@ -715,71 +637,6 @@ class App(tk.Tk):
             result[0] = "✗ 發生錯誤"
         finally:
             self._idle(result[0])   # 無論如何都會重置進度條
-
-    # ── 匯出可攜版 ──────────────────────────────────────────────────────────
-
-    # 不必帶到離線電腦的資料夾／檔案（容量大或可重建）
-    EXPORT_EXCLUDE_DIRS  = ["RAW image", "__pycache__", "backups", "dist", "build", ".vs"]
-    EXPORT_EXCLUDE_FILES = ["*.exe", "*.spec", "*.pyc", "*.pyo"]
-
-    def _export_portable(self):
-        """在主執行緒選目的地，再丟到背景執行緒複製。"""
-        dest = filedialog.askdirectory(title="選擇匯出位置（例如隨身碟）")
-        if not dest:
-            return
-        dest = pathlib.Path(dest)
-        try:
-            dest_r, base_r = dest.resolve(), BASE.resolve()
-            if dest_r == base_r or base_r in dest_r.parents:
-                messagebox.showerror(
-                    "位置錯誤", "請選擇專案資料夾「以外」的位置（例如隨身碟），"
-                    "以免複製到自己裡面。")
-                return
-        except Exception:
-            pass
-        self._bg(lambda: self._do_export(dest))
-
-    def _do_export(self, dest: pathlib.Path):
-        result = ["待命"]
-        try:
-            self._busy("匯出可攜版中…")
-            ts     = datetime.datetime.now().strftime("%Y%m%d_%H%M")
-            target = dest / f"Ceratopogonidae_photo_可攜版_{ts}"
-            self._log(f"\n▶ 匯出可攜版 → {target}")
-            self._log("  複製中（含 images/ 與 .git，視容量需數十秒）…")
-
-            # robocopy：/E 複製含子資料夾；保留 .git 讓日後仍可 pull/push
-            cmd = ["robocopy", str(BASE), str(target), "/E",
-                   "/NFL", "/NDL", "/NJH", "/NP", "/R:1", "/W:1",
-                   "/XD", *self.EXPORT_EXCLUDE_DIRS,
-                   "/XF", *self.EXPORT_EXCLUDE_FILES]
-            r = subprocess.run(cmd, capture_output=True, text=True,
-                               encoding="utf-8", errors="replace")
-            for line in (r.stdout or "").splitlines():
-                if line.strip():
-                    self._log("  " + line.rstrip())
-
-            # robocopy 回傳碼 0–7 皆為成功，8 以上才是錯誤
-            if r.returncode < 8:
-                self._log(f"✓ 匯出完成：{target}")
-                self._log("  可把整個資料夾複製到離線電腦，雙擊 啟動維護工具.bat 即可使用；")
-                self._log("  雙擊 index.html 可離線瀏覽網站。")
-                result[0] = "✓ 匯出完成"
-            else:
-                self._log(f"  [錯誤] robocopy 回傳碼 {r.returncode}")
-                if r.stderr:
-                    self._log(f"  {r.stderr.strip()}")
-                result[0] = "✗ 匯出失敗"
-
-        except FileNotFoundError:
-            self._log("  [錯誤] 找不到 robocopy（Windows 內建工具）")
-            result[0] = "✗ 無 robocopy"
-        except Exception as e:
-            self._log(f"  [未預期錯誤] {e}")
-            result[0] = "✗ 發生錯誤"
-        finally:
-            self._idle(result[0])
-
 
 if __name__ == "__main__":
     app = App()

@@ -162,18 +162,6 @@
       margin-bottom: 0.9rem;
     }
 
-    /* ── Placeholder ─────────────────────────────────────────────── */
-    .placeholder {
-      background: var(--navy2);
-      border: 1px dashed var(--border);
-      border-radius: 8px;
-      padding: 2.5rem 2rem;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.88rem;
-      line-height: 1.8;
-    }
-
     /* ── Comparison table ────────────────────────────────────────── */
     .table-scroll { overflow-x: auto; margin-top: 1rem; }
     .compare-table {
@@ -271,37 +259,6 @@
     .sg-card:hover    { border-color: var(--gold); }
     .sg-card-name     { font-size: 0.97rem; font-style: italic; color: var(--gold); margin-bottom: 0.25rem; }
     .sg-card-note     { font-size: 0.8rem; color: var(--muted); line-height: 1.65; }
-
-    /* ── 互動式檢索表（獨立檔 key.html，以 iframe 嵌入）─────────────── */
-    .key-frame {
-      width: 100%;
-      border: none;
-      min-height: 640px;
-      display: block;
-    }
-    .key-fallback {
-      max-width: 700px;
-      margin: 1rem auto 0;
-      background: var(--navy2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 2.5rem 2rem;
-      text-align: center;
-    }
-    .key-fallback-title { font-size: 1.05rem; color: var(--gold); margin-bottom: 0.6rem; }
-    .key-fallback-msg   { font-size: 0.88rem; color: var(--muted); line-height: 1.7; margin-bottom: 1.3rem; }
-    .key-fallback-btn {
-      background: var(--navy3);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 0.88rem;
-      padding: 0.5rem 1.3rem;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: border-color 0.2s, color 0.2s;
-    }
-    .key-fallback-btn:hover { border-color: var(--gold); color: var(--gold); }
 
     /* ── 種級代表照 ─────────────────────────────────────────────── */
     #plate-root {
@@ -647,63 +604,6 @@
       padding-bottom: 0.3rem;
     }
     .modal-section p { font-size: 0.93rem; line-height: 1.8; color: var(--text); }
-
-    /* ── 比對浮動視窗（可同時開多個、可拖曳）──────────────────── */
-    .cmp-window {
-      position: fixed;
-      width: min(360px, 92vw);
-      max-height: 82vh;
-      display: flex;
-      flex-direction: column;
-      background: var(--navy2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: 0 12px 48px rgba(0,0,0,0.55);
-      overflow: hidden;
-      z-index: 200;
-    }
-    .cmp-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-      padding: 0.55rem 0.5rem 0.55rem 0.9rem;
-      background: var(--navy3);
-      border-bottom: 1px solid var(--border);
-      cursor: move; user-select: none; touch-action: none;
-    }
-    .cmp-title { flex: 1; font-size: 0.95rem; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cmp-info-btn {
-      background: none; border: none; color: var(--muted); font-size: 1rem;
-      cursor: pointer; line-height: 1; padding: 0 0.35rem; flex-shrink: 0;
-    }
-    .cmp-info-btn:hover { color: var(--gold); }
-    .cmp-window.info-open .cmp-info-btn { color: var(--gold); }
-    .cmp-close {
-      background: none; border: none; color: var(--muted); font-size: 1.3rem;
-      cursor: pointer; line-height: 1; padding: 0 0.4rem; flex-shrink: 0;
-    }
-    .cmp-close:hover { color: var(--text); }
-    .cmp-scroll { overflow-y: auto; }
-    .cmp-window .modal-img { margin-top: 0; }
-    /* 詳細資訊（預設隱藏，按 ⓘ 展開）*/
-    .cmp-info { display: none; border-top: 1px solid var(--border); }
-    .cmp-window.info-open .cmp-info { display: block; }
-    /* 平鋪模式：圖片填滿格子高度 */
-    .cmp-window.tiled .cmp-scroll { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-    .cmp-window.tiled .modal-img { flex: 1 1 auto; aspect-ratio: auto; height: auto; min-height: 0; }
-    .cmp-window.tiled.info-open .cmp-scroll { overflow-y: auto; }
-    .cmp-window.tiled.info-open .modal-img { flex: 0 0 auto; aspect-ratio: 16 / 9; }
-    .cmp-hint { font-size: 0.75rem; color: var(--muted); margin: 0.2rem 0 0; }
-    #cmp-toolbar {
-      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      display: none; gap: 0.5rem; z-index: 300;
-      background: var(--navy2); border: 1px solid var(--border); border-radius: 999px;
-      padding: 0.4rem 0.5rem; box-shadow: 0 6px 24px rgba(0,0,0,0.5);
-    }
-    #cmp-toolbar button {
-      background: var(--navy3); border: 1px solid var(--border); color: var(--text);
-      font-family: inherit; font-size: 0.82rem; padding: 0.35rem 0.9rem;
-      border-radius: 999px; cursor: pointer;
-    }
-    #cmp-toolbar button:hover { border-color: var(--gold); color: var(--gold); }
 
     /* ── 文中浮動圖（文字繞圖）─────────────────────────────────── */
     .fig-float-right, .fig-float-left {
