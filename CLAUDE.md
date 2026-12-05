@@ -1,0 +1,48 @@
+# Ceratopogonidae 標本影像網站 — 維護指南
+
+臺大寄生蟲實驗室蠓科標本影像網站，靜態網頁部署於 GitHub Pages。
+
+- 網站：https://mingchung310.github.io/Ceratopogonidae_photo/
+- GitHub：https://github.com/mingchung310/Ceratopogonidae_photo
+- Google Sheets（標本資料來源）：https://docs.google.com/spreadsheets/d/1n8A-wMmJxdwwFjKDfL1jsj-Llcz3QQDXrHnJ2fNMNJ8
+
+## 檔案
+
+```
+index.html / specimens.html   認識庫蠓／標本影像
+style.css             兩頁共用樣式
+images/               標本圖片（每標本一個子資料夾，≤200KB PNG）
+image_for_web/        網頁插圖
+maintenance_tool.py   維護工具（啟動維護工具.vbs）
+build.ps1             產生 manifest.json + data.js
+page_editor.py        網頁內容編輯器（從維護工具開啟；editor/ 為注入的 JS/CSS）
+add_scalebar.py       旋轉並加比例尺（不上傳 git）
+玻片標本清單 (slide mount).csv   Google Sheets 離線備援
+RAW image/            原始照片（不上傳 git）
+```
+
+## 日常操作
+
+用 `python maintenance_tool.py`（需 `pip install pillow`）：
+
+1. 同步 Google Sheets
+2. 壓縮照片並放入 `images/<標本ID>/`
+3. 同步到 GitHub
+
+只改標本資料：直接改 Google Sheets，線上版自動更新。
+改網頁文字／插圖：`python page_editor.py`（本機 127.0.0.1:8090），在瀏覽器點文字直接改、存回 HTML；
+備份在 `editor_backups/`（不上傳 git）。編輯器只在本機注入，線上網站不載入 `editor/`。
+本機預覽：雙擊 `index.html`，或 `launch.bat`（localhost:8080）。
+
+## 注意事項
+
+- `data.js`、`manifest.json`、`lastupdated.js` 由腳本產生，不要手動改
+- 標本資料夾名稱須和 Sheets 的「Cd+No.」完全一致（含大小寫）
+- Windows 不分大小寫、GitHub Pages 分大小寫；請用維護工具推送（會自動修正大小寫）
+- 封面圖：資料夾內名稱最小者；加 `0.` 前綴可指定
+- 離線開啟靠 `data.js`，不要改用 `fetch()` 讀本機檔案
+- `RAW image\IMG_7000.JPG`（比例尺參考圖）勿動
+
+## 舊版
+
+簡化前的完整版（含互動檢索表、多視窗比對、分類頁）保存在 git 標籤 `v1-完整版`。

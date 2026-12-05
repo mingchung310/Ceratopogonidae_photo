@@ -1,0 +1,21 @@
+.claude/
+*.txt
+Thumbs.db
+images/**/*.tif
+images/**/*.tiff
+RAW image/
+detect_scale.py
+detect_scale2.py
+add_scalebar.py
+!維護工具使用說明.txt
+!robots.txt
+
+# PyInstaller
+build/
+dist/
+*.spec
+__pycache__/
+*.exe
+
+# 網頁編輯器的自動備份
+editor_backups/
