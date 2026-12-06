@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261206-3">
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css?v=20261206-4">
 </head>
 <body>
 
@@ -77,6 +78,10 @@
           </svg>
           <input id="searchInput" type="text" placeholder="搜尋名稱、採集地、寄主…" />
         </div>
+        <button type="button" class="map-toggle" id="mapToggle" aria-expanded="true" title="顯示／隱藏採集地地圖">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
+          <span>地圖</span>
+        </button>
         <div class="filter-wrap sort-wrap">
           <select id="sortSelect" class="filter-select" title="排序">
             <option value="id">依編號排序</option>
@@ -84,6 +89,10 @@
             <option value="date-asc">採集日期：舊→新</option>
           </select>
         </div>
+      </div>
+      <div class="map-panel" id="mapPanel">
+        <div class="site-map" id="siteMap" role="region" aria-label="採集地地圖"></div>
+        <p class="map-note" id="mapNote"></p>
       </div>
       <p class="results-info" id="resultsInfo"></p>
       <div class="grid" id="grid"></div>
@@ -135,6 +144,8 @@
 
 <script src="data.js"></script>
 <script src="lastupdated.js"></script>
+<script src="lib/leaflet/leaflet.js"></script>
+<script src="lib/taiwan-outline.js"></script>
 <script>
 'use strict';
 
@@ -195,6 +206,8 @@ function transformRow(r) {
     image:    num,
     _sex:     (r['sex']    || '').trim(),
     _zh:      (r['中文名']  || '').trim(),
+    _lat:     parseFloat(lat),
+    _lon:     parseFloat(lon),
   };
 
   const fields = {
@@ -273,6 +286,7 @@ function currentFilters() {
     sp:  speciesFilter.value,
     gen: genderFilter.value,
     loc: localityFilter.value,
+    geo: MAP.pick,
   };
 }
 
@@ -284,6 +298,7 @@ function rowMatches(d, f, ignore) {
   if (ignore !== 'sp'  && f.sp  && `${d.category} ${d.species}` !== f.sp) return false;
   if (ignore !== 'gen' && f.gen && d._sex !== f.gen) return false;
   if (ignore !== 'loc' && f.loc && (d['採集地'] || '') !== f.loc) return false;
+  if (ignore !== 'geo' && f.geo && geoKey(d) !== f.geo) return false;
   return true;
 }
 
@@ -329,8 +344,16 @@ function renderGrid() {
   const f = currentFilters();
   const filtered = sortRows(DATA.filter(d => rowMatches(d, f, null)));
 
-  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sp || f.gen || f.loc));
+  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sp || f.gen || f.loc || f.geo));
   resultsInfo.innerHTML = `共<b>${filtered.length}</b>筆`;
+  if (f.geo) {
+    const chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'map-chip'; chip.title = '取消地圖上的選取';
+    chip.textContent = `📍 ${MAP.sites.get(f.geo)?.name || '地圖選取'}  ✕`;
+    chip.addEventListener('click', () => pickSite(''));
+    resultsInfo.appendChild(chip);
+  }
+  renderMap(f);
   grid.innerHTML = '';
 
   if (!filtered.length) {
@@ -491,7 +514,8 @@ function showSpecimen(idx) {
   const tags = [d.category, d._sex, d.date]
     .map((t, k) => t ? `<span class="tag${k ? ' tag-plain' : ''}">${t}</span>` : '').join('');
   const info = INFO_FIELDS.filter(k => d[k])
-    .map(k => `<div class="modal-section"><h4>${k}</h4><p>${d[k]}</p></div>`).join('');
+    .map(k => `<div class="modal-section"><h4>${k}</h4><p>${d[k]}${k === 'GPS' && isFinite(d._lat) && isFinite(d._lon)
+      ? ` <a class="gps-link" href="https://www.google.com/maps/search/?api=1&query=${d._lat},${d._lon}" target="_blank" rel="noopener">在 Google 地圖開啟 ↗</a>` : ''}</p></div>`).join('');
   const help = `<div class="viewer-help">
       <div class="help-keys">鍵盤：<kbd>←</kbd> <kbd>→</kbd> 換照片　<kbd>↑</kbd> <kbd>↓</kbd> 換標本<br>
       滑鼠：滾輪縮放、拖曳移動、雙擊放大／還原<br><kbd>Esc</kbd> 關閉</div>
@@ -678,13 +702,138 @@ document.addEventListener('keydown', e => {
 const FILTERS = [categoryFilter, speciesFilter, genderFilter, localityFilter];
 sortSelect.addEventListener('change', renderGrid);
 searchInput.addEventListener('input', renderGrid);
-FILTERS.forEach(el => el.addEventListener('change', renderGrid));
+FILTERS.forEach(el => el.addEventListener('change', () => {
+  if (el === localityFilter) MAP.pick = '';   // 下拉選採集地時，取消地圖上的選取
+  renderGrid();
+}));
 
 clearBtn.addEventListener('click', () => {
   searchInput.value = '';
   FILTERS.forEach(el => { el.value = ''; });
+  MAP.pick = '';
   renderGrid();
 });
+
+// ── 採集地地圖 ──────────────────────────────────────────────────────
+//    座標來自 Google Sheets 的 LATDD / LONDD 欄。同一座標（四捨五入到小數第 4 位，約 10 公尺）
+//    視為同一個採集點；點越大代表標本越多。點一下 → 只顯示該點的標本，再點一次取消。
+//    地圖會跟著其他篩選條件更新（例如選了某個屬，只顯示有該屬標本的採集點）。
+const MAP = { map: null, layer: null, pick: '', sites: new Map(), fitted: false };
+const mapPanel  = $id('mapPanel');
+const mapToggle = $id('mapToggle');
+const mapNote   = $id('mapNote');
+
+function geoKey(d) {
+  return isFinite(d._lat) && isFinite(d._lon) ? `${d._lat.toFixed(4)},${d._lon.toFixed(4)}` : '';
+}
+
+function initMap() {
+  if (!window.L) { mapPanel.hidden = true; mapToggle.hidden = true; return; }   // 地圖程式沒載入就整個略過
+  // 手機：一開始單指不拖曳地圖（才不會卡住整頁捲動），雙指縮放或按 ＋ 放大後才可拖曳
+  const touch = L.Browser.mobile || L.Browser.touch && !L.Browser.pointer;
+  const map = L.map('siteMap', { zoomSnap: 0.25, scrollWheelZoom: false, dragging: !touch });
+  if (touch) map.on('zoomend', () => {
+    if (MAP.baseZoom != null && map.getZoom() > MAP.baseZoom + 0.1) map.dragging.enable(); else map.dragging.disable();
+  });
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  // 底層：臺灣海岸線（內建，離線或底圖載不到時仍看得到輪廓）
+  if (window.TAIWAN_OUTLINE) {
+    L.geoJSON(window.TAIWAN_OUTLINE, { interactive: false,
+      style: { color: '#5a5a5a', weight: 1, fillColor: '#2e2e2e', fillOpacity: 1 } }).addTo(map);
+  }
+  // 深灰街道底圖（CARTO，免費、不需金鑰）
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd', maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  }).addTo(map);
+  MAP.layer = L.layerGroup().addTo(map);
+  MAP.map = map;
+  // 點一下地圖後才開放滾輪縮放，避免捲動頁面時不小心縮放地圖
+  map.on('click focus', () => map.scrollWheelZoom.enable());
+  map.getContainer().addEventListener('mouseleave', () => map.scrollWheelZoom.disable());
+
+  // 記住使用者要不要顯示地圖
+  let hide = false;
+  try { hide = localStorage.getItem('mapHidden') === '1'; } catch (e) {}
+  setMapVisible(!hide);
+  mapToggle.addEventListener('click', () => {
+    const show = mapPanel.hidden;
+    setMapVisible(show);
+    try { localStorage.setItem('mapHidden', show ? '0' : '1'); } catch (e) {}
+  });
+}
+
+function setMapVisible(show) {
+  mapPanel.hidden = !show;
+  mapToggle.setAttribute('aria-expanded', show);
+  mapToggle.classList.toggle('on', show);
+  if (show && MAP.map) setTimeout(() => { MAP.map.invalidateSize(); fitAll(); }, 0);
+}
+
+function fitAll() {
+  const pts = [...MAP.sites.values()].map(s => [s.lat, s.lon]);
+  if (!pts.length || MAP.fitted || mapPanel.hidden) return;
+  MAP.map.fitBounds(pts, { padding: [28, 28], maxZoom: 11 });
+  MAP.fitted = true;
+  MAP.baseZoom = MAP.map.getZoom();
+}
+
+function pickSite(key) {
+  MAP.pick = key;
+  if (key) localityFilter.value = '';   // 地圖選取時，取消下拉的採集地
+  renderGrid();
+}
+
+function renderMap(f) {
+  if (!MAP.map) return;
+  // 依「其他篩選條件」統計每個採集點的標本數
+  const rows = DATA.filter(d => rowMatches(d, f, 'geo'));
+  const counts = new Map();
+  let noGeo = 0;
+  rows.forEach(d => {
+    const k = geoKey(d);
+    if (!k) { noGeo++; return; }
+    counts.set(k, (counts.get(k) || 0) + 1);
+  });
+  // 所有採集點（第一次建立；名稱用該座標最常見的採集地寫法）
+  if (!MAP.sites.size) {
+    const names = new Map();
+    DATA.forEach(d => {
+      const k = geoKey(d); if (!k) return;
+      const n = (d['採集地'] || '').replace(/\s+/g, ' ').trim() || '（未填採集地）';
+      if (!names.has(k)) names.set(k, { lat: d._lat, lon: d._lon, tally: new Map() });
+      const t = names.get(k).tally; t.set(n, (t.get(n) || 0) + 1);
+    });
+    names.forEach((v, k) => {
+      const name = [...v.tally.entries()].sort((a, b) => b[1] - a[1])[0][0];
+      MAP.sites.set(k, { lat: v.lat, lon: v.lon, name });
+    });
+    fitAll();
+  }
+
+  MAP.layer.clearLayers();
+  const keys = [...counts.keys()].sort((a, b) => (a === f.geo) - (b === f.geo) || counts.get(b) - counts.get(a));   // 大點先畫、小點與選取的點在上層
+  const small = window.innerWidth <= 700;
+  keys.forEach(k => {
+    const s = MAP.sites.get(k), n = counts.get(k), on = k === f.geo;
+    const m = L.circleMarker([s.lat, s.lon], {
+      radius: small ? 3.5 + Math.sqrt(n) * 1.4 : 5 + Math.sqrt(n) * 2.2,
+      color: on ? '#fff' : 'rgba(255,255,255,0.85)', weight: on ? 2.5 : 1,
+      fillColor: on ? '#e9b949' : '#d9a441', fillOpacity: on ? 0.95 : 0.7,
+    });
+    m.bindTooltip(`${escapeHtml(s.name)}<b>${n} 隻</b>`, { className: 'map-tip', direction: 'top', offset: [0, -4] });
+    m.on('click', () => pickSite(on ? '' : k));
+    MAP.layer.addLayer(m);
+  });
+
+  const total = keys.length;
+  mapNote.textContent = (total ? `${total} 個採集點 · 點一下只看該地點的標本` : '目前條件下沒有可標在地圖上的標本')
+    + (noGeo ? ` · 另有 ${noGeo} 隻沒有座標，未標在地圖上` : '');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 // ── 資料載入 ──────────────────────────────────────────────────────────
 
@@ -718,6 +867,7 @@ dataReady
   .then(([manifest, csvText]) => {
     MANIFEST = manifest;
     DATA     = parseCSV(csvText).map(transformRow);
+    initMap();
     initCategories();
     renderStats();
     renderGrid();
