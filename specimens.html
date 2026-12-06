@@ -361,9 +361,10 @@ function renderGrid() {
       </div>`;
     if (imgs[0]) {
       const im = card.querySelector('.card-img img');
-      // 橫幅照片（如翅膀）填滿卡片；直幅或近方形照片則完整顯示
+      // 照片比例和方塊（9:5）幾乎相同時才填滿（最多裁掉 5%），其餘照片完整顯示不裁切
       im.addEventListener('load', () => {
-        im.classList.toggle('wide', im.naturalWidth / im.naturalHeight >= 1.35);
+        const r = im.naturalWidth / im.naturalHeight, box = 9 / 5;
+        im.classList.toggle('wide', Math.min(r, box) / Math.max(r, box) >= 0.95);
       });
       setThumbSrc(im, imgs[0]);
     }
