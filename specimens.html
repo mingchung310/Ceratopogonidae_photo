@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=20261207-1">
+  <link rel="stylesheet" href="style.css?v=20261207-2">
 </head>
 <body>
 
@@ -380,7 +380,15 @@ function renderGrid() {
     const card = document.createElement('div');
     card.className = 'card';
     card.tabIndex = 0;
-    if (i < 24) card.style.animationDelay = `${i * 25}ms`;
+    if (i < 24) card.style.animationDelay = `${i * 35}ms`;   // 前 24 張依序淡入
+    const gk = geoKey(d);
+    if (gk) {
+      card.dataset.geo = gk;
+      if (CAN_HOVER) {          // 滑過方塊 → 地圖上它的採集點亮起
+        card.addEventListener('mouseenter', () => hotSite(gk, true));
+        card.addEventListener('mouseleave', () => hotSite(gk, false));
+      }
+    }
     card.innerHTML = `
       <div class="card-img">
         ${imgs[0] ? `<img alt="${d.name}" loading="lazy">` : d.emoji || '📦'}
@@ -416,11 +424,27 @@ function renderGrid() {
 // 頁首統計數字（標本、物種、採集地、照片）
 function renderStats() {
   const uniq = arr => new Set(arr.filter(Boolean)).size;
-  $id('statSpecimens').textContent = DATA.length;
-  $id('statSpecies').textContent   = uniq(DATA.map(d => d.species ? `${d.category} ${d.species}` : ''));
-  $id('statSites').textContent     = uniq(DATA.map(d => (d['採集地'] || '').trim()));
-  $id('statPhotos').textContent    = DATA.reduce((n, d) => n + getImages(d).length, 0);
+  countUp($id('statSpecimens'), DATA.length);
+  countUp($id('statSpecies'),   uniq(DATA.map(d => d.species ? `${d.category} ${d.species}` : '')));
+  countUp($id('statSites'),     uniq(DATA.map(d => (d['採集地'] || '').trim())));
+  countUp($id('statPhotos'),    DATA.reduce((n, d) => n + getImages(d).length, 0));
   $id('specStats').hidden = false;
+}
+
+// 互動效果共用：系統開了「減少動態效果」就不播動畫；有滑鼠（可懸停）的裝置才做滑過效果
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CAN_HOVER      = window.matchMedia('(hover: hover)').matches;
+
+// 數字從 0 跑到目標值（約 1.2 秒，先快後慢）
+function countUp(el, target) {
+  if (REDUCED_MOTION || !target) { el.textContent = target; return; }
+  const t0 = performance.now(), dur = 1200;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(target * eased);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // ── 看圖視窗：一次只開一個 ──────────────────────────────────────────
@@ -735,7 +759,7 @@ clearBtn.addEventListener('click', () => {
 //    座標來自 Google Sheets 的 LATDD / LONDD 欄。同一座標（四捨五入到小數第 4 位，約 10 公尺）
 //    視為同一個採集點；點越大代表標本越多。點一下 → 只顯示該點的標本，再點一次取消。
 //    地圖會跟著其他篩選條件更新（例如選了某個屬，只顯示有該屬標本的採集點）。
-const MAP = { map: null, layer: null, pick: '', sites: new Map(), fitted: false };
+const MAP = { map: null, layer: null, pick: '', sites: new Map(), fitted: false, markers: new Map() };
 const mapPanel  = $id('mapPanel');
 const mapToggle = $id('mapToggle');
 const mapNote   = $id('mapNote');
@@ -832,6 +856,7 @@ function renderMap(f) {
   }
 
   MAP.layer.clearLayers();
+  MAP.markers.clear();
   const keys = [...counts.keys()].sort((a, b) => (a === f.geo) - (b === f.geo) || counts.get(b) - counts.get(a));   // 大點先畫、小點與選取的點在上層
   const small = window.innerWidth <= 700;
   keys.forEach(k => {
@@ -840,15 +865,36 @@ function renderMap(f) {
       radius: small ? 3.5 + Math.sqrt(n) * 1.4 : 5 + Math.sqrt(n) * 2.2,
       color: on ? '#fff' : themeColor('--map-dot-line', 'rgba(255,255,255,0.85)'), weight: on ? 2.5 : 1,
       fillColor: themeColor('--map-dot', '#d9a441'), fillOpacity: on ? 0.95 : 0.6,
+      className: 'map-dot',
     });
     m.bindTooltip(`${escapeHtml(s.name)}<b>${n} 隻</b>`, { className: 'map-tip', direction: 'top', offset: [0, -4] });
     m.on('click', () => pickSite(on ? '' : k));
+    if (CAN_HOVER) {            // 滑過採集點 → 該地點的標本方塊發光
+      m.on('mouseover', () => linkCards(k, true));
+      m.on('mouseout',  () => linkCards(k, false));
+    }
     MAP.layer.addLayer(m);
+    MAP.markers.set(k, m);
+    const el = m.getElement();  // 雷達波錯開時間，不會整齊一起閃
+    if (el) el.style.animationDelay = `${(Math.random() * 3).toFixed(2)}s`;
   });
 
   const total = keys.length;
   mapNote.textContent = (total ? `${total} 個採集點 · 點一下只看該地點的標本` : '目前條件下沒有可標在地圖上的標本')
     + (noGeo ? ` · 另有 ${noGeo} 隻沒有座標，未標在地圖上` : '');
+}
+
+// 地圖 ↔ 標本方塊連動
+function hotSite(key, on) {
+  const m = MAP.markers.get(key), el = m && m.getElement();
+  if (!el || mapPanel.hidden) return;
+  el.classList.toggle('map-dot-hot', on);
+  if (on) m.bringToFront();
+}
+function linkCards(key, on) {
+  grid.querySelectorAll('.card').forEach(c => {
+    if (c.dataset.geo === key) c.classList.toggle('linked', on);
+  });
 }
 
 function escapeHtml(s) {
@@ -903,6 +949,26 @@ if (window.LAST_UPDATED) {
   document.getElementById('foot-updated').textContent = window.LAST_UPDATED;
   document.getElementById('foot-updated-wrap').hidden = false;
 }
+</script>
+<script>
+// 游標聚光：背景網格在滑鼠附近亮起（手機與「減少動態效果」時不啟用）
+(function () {
+  if (!matchMedia('(hover: hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const g = document.createElement('div');
+  g.className = 'grid-glow'; g.setAttribute('aria-hidden', 'true');
+  document.body.prepend(g);
+  let x = 0, y = 0, queued = false;
+  addEventListener('mousemove', e => {
+    x = e.clientX; y = e.clientY;
+    if (queued) return; queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      g.style.setProperty('--mx', x + 'px'); g.style.setProperty('--my', y + 'px');
+      g.classList.add('on');
+    });
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => g.classList.remove('on'));
+})();
 </script>
 </body>
 </html>
