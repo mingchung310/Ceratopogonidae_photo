@@ -731,14 +731,16 @@ function initMap() {
   if (!window.L) { mapPanel.hidden = true; mapToggle.hidden = true; return; }   // 地圖程式沒載入就整個略過
   // 手機：一開始單指不拖曳地圖（才不會卡住整頁捲動），雙指縮放或按 ＋ 放大後才可拖曳
   const touch = L.Browser.mobile || L.Browser.touch && !L.Browser.pointer;
-  const map = L.map('siteMap', { zoomSnap: 0.25, scrollWheelZoom: false, dragging: !touch });
+  const map = L.map('siteMap', { zoomSnap: 1, scrollWheelZoom: false, dragging: !touch });
   if (touch) map.on('zoomend', () => {
     if (MAP.baseZoom != null && map.getZoom() > MAP.baseZoom + 0.1) map.dragging.enable(); else map.dragging.disable();
   });
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   // 底層：臺灣海岸線（內建，離線或底圖載不到時仍看得到輪廓）
+  // 輪廓放在比底圖更低的圖層：底圖載入後蓋住輪廓，載不到時才看得到
+  map.createPane('outline').style.zIndex = 150;
   if (window.TAIWAN_OUTLINE) {
-    L.geoJSON(window.TAIWAN_OUTLINE, { interactive: false,
+    L.geoJSON(window.TAIWAN_OUTLINE, { interactive: false, pane: 'outline',
       style: { color: '#5a5a5a', weight: 1, fillColor: '#2e2e2e', fillOpacity: 1 } }).addTo(map);
   }
   // 街道底圖：OpenStreetMap 官方圖磚（免費、不需金鑰，須標示來源），以 CSS 濾鏡轉成深灰色（見 style.css .site-map）。
