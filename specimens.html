@@ -7,9 +7,9 @@
   <title>標本影像｜庫蠓標本影像：臺灣大學昆蟲學系寄生蟲實驗室</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=20261206-6">
+  <link rel="stylesheet" href="style.css?v=20261207-1">
 </head>
 <body>
 
@@ -744,6 +744,11 @@ function geoKey(d) {
   return isFinite(d._lat) && isFinite(d._lon) ? `${d._lat.toFixed(4)},${d._lon.toFixed(4)}` : '';
 }
 
+// 讀取 style.css 裡定義的主題顏色（例如 --map-dot），讓地圖配色跟著網站主題走
+function themeColor(name, fallback) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
 function initMap() {
   if (!window.L) { mapPanel.hidden = true; mapToggle.hidden = true; return; }   // 地圖程式沒載入就整個略過
   // 手機：一開始單指不拖曳地圖（才不會卡住整頁捲動），雙指縮放或按 ＋ 放大後才可拖曳
@@ -753,12 +758,12 @@ function initMap() {
     if (MAP.baseZoom != null && map.getZoom() > MAP.baseZoom + 0.1) map.dragging.enable(); else map.dragging.disable();
   });
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-  // 線條地圖：只畫臺灣海岸線與縣市界（內建檔案，不需網路、不需金鑰），配合炭灰風格
+  // 線條地圖：只畫臺灣海岸線與縣市界（內建檔案，不需網路、不需金鑰）；線條顏色取自 style.css 的主題色
   if (window.TAIWAN_LINES) {
     L.geoJSON(window.TAIWAN_LINES.counties, { interactive: false,
-      style: { color: '#4a4a4a', weight: 0.8 } }).addTo(map);
+      style: { color: themeColor('--map-county', '#4a4a4a'), weight: 0.8 } }).addTo(map);
     L.geoJSON(window.TAIWAN_LINES.coast, { interactive: false,
-      style: { color: '#8c8c8c', weight: 1.1 } }).addTo(map);
+      style: { color: themeColor('--map-coast', '#8c8c8c'), weight: 1.1 } }).addTo(map);
     map.attributionControl.addAttribution('圖資：內政部國土測繪中心');
   }
   MAP.layer = L.layerGroup().addTo(map);
@@ -833,8 +838,8 @@ function renderMap(f) {
     const s = MAP.sites.get(k), n = counts.get(k), on = k === f.geo;
     const m = L.circleMarker([s.lat, s.lon], {
       radius: small ? 3.5 + Math.sqrt(n) * 1.4 : 5 + Math.sqrt(n) * 2.2,
-      color: on ? '#fff' : 'rgba(255,255,255,0.85)', weight: on ? 2.5 : 1,
-      fillColor: on ? '#e9b949' : '#d9a441', fillOpacity: on ? 0.95 : 0.7,
+      color: on ? '#fff' : themeColor('--map-dot-line', 'rgba(255,255,255,0.85)'), weight: on ? 2.5 : 1,
+      fillColor: themeColor('--map-dot', '#d9a441'), fillOpacity: on ? 0.95 : 0.6,
     });
     m.bindTooltip(`${escapeHtml(s.name)}<b>${n} 隻</b>`, { className: 'map-tip', direction: 'top', offset: [0, -4] });
     m.on('click', () => pickSite(on ? '' : k));
