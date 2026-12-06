@@ -814,3 +814,139 @@
       .map-toggle { padding: 0.45rem 0.7rem; }
       .map-panel { margin-bottom: 0.9rem; }
     }
+
+    /* ══ 科技感主題 ═══════════════════════════════════════════════════
+       深色底＋細網格＋冷光強調色。換色只要改下面 --accent 等變數；
+       地圖的海岸線、縣市界與採集點顏色也從這裡讀取（--map-*）。 */
+    :root {
+      --navy:   #070b12;
+      --navy2:  #0b111b;
+      --navy3:  #101926;
+      --gold:   #e6f1ff;
+      --gold2:  #ffffff;
+      --text:   #b9c6d6;
+      --muted:  #6d7d92;
+      --border: #1b2838;
+      --card-bg:#0c131e;
+      --accent: #22d3ee;                 /* 主強調色：青藍 */
+      --accent-rgb: 34, 211, 238;
+      --accent-text: #67e8f9;
+      --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+      --map-coast: #2a8fa6;
+      --map-county: #15303d;
+      --map-dot: #22d3ee;
+      --map-dot-line: rgba(207,250,254,0.9);
+    }
+    body {
+      background-color: var(--navy);
+      background-image:
+        linear-gradient(rgba(var(--accent-rgb),0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--accent-rgb),0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      background-attachment: fixed;
+    }
+    ::selection { background: rgba(var(--accent-rgb),0.35); color: #fff; }
+    a { color: var(--accent-text); text-decoration-color: rgba(var(--accent-rgb),0.4); }
+
+    header {
+      background: rgba(7,11,18,0.82);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(var(--accent-rgb),0.28);
+      box-shadow: 0 1px 18px rgba(var(--accent-rgb),0.08);
+    }
+    .site-title { color: #fff; }
+    .site-logo { border-color: rgba(var(--accent-rgb),0.6); color: var(--accent);
+      box-shadow: 0 0 12px rgba(var(--accent-rgb),0.25) inset; }
+    .tab-btn.active { color: var(--accent-text); border-bottom-color: var(--accent);
+      text-shadow: 0 0 12px rgba(var(--accent-rgb),0.5); }
+    .tab-btn:hover { color: var(--accent-text); }
+
+    /* 頁首：等寬小字標籤＋白色大標 */
+    .page-hero, .spec-hero {
+      background: linear-gradient(180deg, rgba(var(--accent-rgb),0.06), transparent 70%);
+      border-bottom: 1px solid rgba(var(--accent-rgb),0.2);
+    }
+    .page-hero h1::before, .spec-hero h1::before {
+      display: block;
+      font-family: var(--mono); font-style: normal; font-size: 0.72rem;
+      letter-spacing: 0.32em; color: var(--accent); margin-bottom: 0.6rem;
+      text-shadow: 0 0 10px rgba(var(--accent-rgb),0.5);
+    }
+    .page-hero h1::before { content: '// SPECIMEN IMAGE ARCHIVE'; }
+    .spec-hero h1::before { content: '// CERATOPOGONIDAE DATABASE'; }
+    .page-hero-img { border: 1px solid rgba(var(--accent-rgb),0.35);
+      box-shadow: 0 0 0 4px rgba(var(--accent-rgb),0.05), 0 0 30px rgba(var(--accent-rgb),0.12); }
+    .spec-stat { border-left-color: rgba(var(--accent-rgb),0.25); }
+    .spec-stat b {
+      font-family: var(--mono); font-weight: 500; color: var(--accent-text);
+      text-shadow: 0 0 14px rgba(var(--accent-rgb),0.45);
+    }
+    .spec-stat span { letter-spacing: 0.15em; }
+
+    /* 內文頁 */
+    .section-title { color: #fff; }
+    .section-subtitle { font-family: var(--mono); font-style: normal; font-size: 0.72rem;
+      letter-spacing: 0.22em; color: var(--accent); border-bottom-color: var(--border); }
+    .section-subtitle em { font-style: normal; }
+    .table-scroll { border-top-color: rgba(var(--accent-rgb),0.5); border-bottom-color: var(--border); }
+    .compare-table th { background: rgba(var(--accent-rgb),0.07); color: var(--accent-text); }
+    .compare-table tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+    .compare-table td { border-color: var(--border); }
+
+    /* 篩選、搜尋 */
+    .filter-title { font-family: var(--mono); letter-spacing: 0.25em; color: var(--accent); }
+    .filter-select, #searchInput, .map-toggle, #clearBtn { background: rgba(16,25,38,0.85); border-color: var(--border); }
+    .filter-select:focus, #searchInput:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb),0.15);
+    }
+    .map-toggle.on { color: var(--accent-text); border-color: rgba(var(--accent-rgb),0.5); }
+    #clearBtn:hover { border-color: var(--accent); color: var(--accent-text); }
+    .results-info b { font-family: var(--mono); color: var(--accent-text); }
+    .results-info::after { background: linear-gradient(90deg, rgba(var(--accent-rgb),0.4), var(--border) 40%); }
+
+    /* 標本方塊：細框，滑過時冷光描邊（照片比例與裁切規則不變） */
+    .card { border: 1px solid var(--border); transition: border-color 0.2s, box-shadow 0.2s; }
+    .card:hover {
+      border-color: rgba(var(--accent-rgb),0.8);
+      box-shadow: 0 0 0 1px rgba(var(--accent-rgb),0.35), 0 0 22px rgba(var(--accent-rgb),0.18);
+    }
+    .card:hover::after { background: rgba(var(--accent-rgb),0.05); }
+    .card-img { background: #0a1019; }
+    .card-body { background: var(--card-bg); border-top: 1px solid rgba(var(--accent-rgb),0.18); }
+    .card-name { color: #f1f6fc; }
+    .card:hover .card-name { color: var(--accent-text); }
+    .card-sci { color: var(--muted); }
+
+    /* 看圖視窗 */
+    .modal-overlay { background: rgba(3,6,10,0.92); }
+    .modal { background: var(--navy2); border-color: rgba(var(--accent-rgb),0.3);
+      box-shadow: 0 0 0 1px rgba(var(--accent-rgb),0.08), 0 30px 80px rgba(0,0,0,0.7); }
+    .modal-header { background: var(--navy2); border-bottom-color: rgba(var(--accent-rgb),0.2); }
+    .viewer-stage { background: #04070b; }
+    .modal-thumbs { background: var(--navy3); }
+    .modal-thumbs img.active, .modal-thumbs img:hover { border-color: var(--accent); }
+    .modal-body { border-left-color: var(--border); }
+    .modal-section h4 { font-family: var(--mono); color: var(--accent); letter-spacing: 0.15em; }
+    .spec-pos, .stage-count { font-family: var(--mono); }
+    .tag { background: rgba(var(--accent-rgb),0.08); border-color: rgba(var(--accent-rgb),0.35); color: var(--accent-text); }
+    .tag.tag-plain { background: transparent; border-color: var(--border); color: var(--text); }
+    .viewer-nav .nav-btn:hover:not(:disabled), .stage-arrow:hover, .copy-link:hover, .stage-bar button:hover {
+      border-color: var(--accent); color: var(--accent-text);
+    }
+
+    /* 採集地地圖 */
+    .site-map { background: #050910; border-color: rgba(var(--accent-rgb),0.25);
+      box-shadow: inset 0 0 40px rgba(var(--accent-rgb),0.05); }
+    .map-tip { background: var(--navy2); border-color: rgba(var(--accent-rgb),0.5); }
+    .map-tip b { color: var(--accent-text); font-family: var(--mono); }
+    .map-tip.leaflet-tooltip-top::before { border-top-color: rgba(var(--accent-rgb),0.5); }
+    .map-chip { background: rgba(var(--accent-rgb),0.12); color: var(--accent-text); border-color: rgba(var(--accent-rgb),0.45); }
+    .map-chip:hover { background: rgba(var(--accent-rgb),0.22); }
+    .site-map .leaflet-bar a { background: var(--navy3); color: var(--accent-text); border-bottom-color: var(--border); }
+    .site-map .leaflet-bar a:hover { background: var(--navy2); color: #fff; }
+    .site-map .leaflet-bar { border-color: var(--border); }
+    .site-map .leaflet-control-attribution { background: rgba(5,9,16,0.75); }
+    .map-note { font-family: var(--mono); font-size: 0.72rem; }
+
+    footer { border-top-color: rgba(var(--accent-rgb),0.2); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; }
+    .foot-meta b { color: var(--accent-text); }
