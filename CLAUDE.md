@@ -10,7 +10,8 @@
 
 ```
 index.html / specimens.html   認識庫蠓／標本影像
-style.css             兩頁共用樣式
+style.css             各頁共用樣式
+intro.js              認識庫蠓頁的互動（目錄、學名連結、文獻連結；網頁編輯器開啟時不作用）
 images/               標本圖片（每標本一個子資料夾，≤200KB PNG）
 thumbs/               網頁小縮圖（維護工具自動由 images/ 產生，長邊 480px JPG；勿手動改）
 image_for_web/        網頁插圖
