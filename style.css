@@ -814,5 +814,3 @@
       .map-toggle { padding: 0.45rem 0.7rem; }
       .map-panel { margin-bottom: 0.9rem; }
     }
-    /* OSM 圖磚轉成深灰色，配合炭灰風格（反轉亮度後去掉大部分顏色） */
-    .site-map .osm-dark { filter: invert(1) hue-rotate(180deg) grayscale(0.75) brightness(0.8) contrast(0.95); }
