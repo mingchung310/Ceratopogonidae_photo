@@ -666,8 +666,9 @@ class App(tk.Tk):
             # ── 2. 暫存所有變更（50%）──────────────────────────────────
             self._set_progress(2, TOTAL, "2/4 暫存變更…")
             self._stamp_lastupdated()
-            self._log("  暫存 images/ thumbs/ image_for_web/ 網頁 HTML manifest.json data.js lastupdated.js …")
+            self._log("  暫存 images/ thumbs/ image_for_web/ 網頁 HTML 物種介紹／翅斑資料 manifest.json data.js lastupdated.js …")
             self._git("add", "-A", "images/", "thumbs/", "image_for_web/", "*.html",
+                      "lib/species-notes.js", "lib/wing-key-data.js",
                       "manifest.json", "data.js", "lastupdated.js")
 
             # 顯示已暫存清單（方便診斷）
