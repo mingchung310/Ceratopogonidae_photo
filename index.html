@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261207-1">
+  <link rel="stylesheet" href="style.css?v=20261207-2">
 </head>
 <body>
 
@@ -151,6 +151,26 @@ if (window.LAST_UPDATED) {
   document.getElementById('foot-updated').textContent = window.LAST_UPDATED;
   document.getElementById('foot-updated-wrap').hidden = false;
 }
+</script>
+<script>
+// 游標聚光：背景網格在滑鼠附近亮起（手機與「減少動態效果」時不啟用）
+(function () {
+  if (!matchMedia('(hover: hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const g = document.createElement('div');
+  g.className = 'grid-glow'; g.setAttribute('aria-hidden', 'true');
+  document.body.prepend(g);
+  let x = 0, y = 0, queued = false;
+  addEventListener('mousemove', e => {
+    x = e.clientX; y = e.clientY;
+    if (queued) return; queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      g.style.setProperty('--mx', x + 'px'); g.style.setProperty('--my', y + 'px');
+      g.classList.add('on');
+    });
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => g.classList.remove('on'));
+})();
 </script>
 </body>
 </html>

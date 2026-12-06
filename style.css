@@ -950,3 +950,92 @@
 
     footer { border-top-color: rgba(var(--accent-rgb),0.2); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; }
     .foot-meta b { color: var(--accent-text); }
+
+    /* ══ 互動效果（科技感）══════════════════════════════════════════
+       系統開啟「減少動態效果」時全部關閉（見最下方）。 */
+
+    /* 篩選或載入時，方塊依序浮現 */
+    @keyframes card-in {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); filter: blur(2px); }
+      to   { opacity: 1; transform: none; filter: none; }
+    }
+    .card { animation: card-in 0.45s cubic-bezier(.2,.7,.2,1) both; }
+
+    /* 採集點雷達波：外圈一圈圈往外擴散 */
+    @keyframes dot-radar {
+      0%   { stroke-width: 1;  stroke-opacity: 0.9; }
+      70%  { stroke-width: 14; stroke-opacity: 0; }
+      100% { stroke-width: 14; stroke-opacity: 0; }
+    }
+    .map-dot { animation: dot-radar 3s ease-out infinite; transition: fill-opacity 0.2s; }
+    /* 滑過標本方塊時，對應的採集點快速脈動 */
+    @keyframes dot-hot {
+      0%   { stroke-width: 2;  stroke-opacity: 1; }
+      100% { stroke-width: 22; stroke-opacity: 0; }
+    }
+    .map-dot.map-dot-hot {
+      animation: dot-hot 0.8s ease-out infinite;
+      fill-opacity: 1;
+      filter: drop-shadow(0 0 6px var(--accent));
+    }
+
+    /* 滑過地圖採集點時，該地點的標本方塊發光 */
+    .card.linked {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(var(--accent-rgb),0.5), 0 0 26px rgba(var(--accent-rgb),0.35);
+    }
+    .card.linked .card-name { color: var(--accent-text); }
+
+    /* 標本照片：滑過時掃描光＋四角瞄準框（只在有滑鼠的裝置） */
+    @media (hover: hover) {
+      .card-img::before {
+        content: '';
+        position: absolute; left: 0; right: 0; top: -30%; height: 30%;
+        background: linear-gradient(180deg, transparent, rgba(var(--accent-rgb),0.28) 85%, rgba(var(--accent-rgb),0.9));
+        mix-blend-mode: screen;
+        opacity: 0; pointer-events: none; z-index: 1;
+      }
+      .card:hover .card-img::before { animation: scan 1.1s ease-in-out 1; }
+      .card-img::after {
+        content: '';
+        position: absolute; inset: 16px; z-index: 1;
+        pointer-events: none; opacity: 0;
+        transition: inset 0.3s cubic-bezier(.2,.7,.2,1), opacity 0.25s;
+        --c: var(--accent);
+        background:
+          linear-gradient(var(--c), var(--c)) top    left  / 16px 2px no-repeat,
+          linear-gradient(var(--c), var(--c)) top    left  / 2px 16px no-repeat,
+          linear-gradient(var(--c), var(--c)) top    right / 16px 2px no-repeat,
+          linear-gradient(var(--c), var(--c)) top    right / 2px 16px no-repeat,
+          linear-gradient(var(--c), var(--c)) bottom left  / 16px 2px no-repeat,
+          linear-gradient(var(--c), var(--c)) bottom left  / 2px 16px no-repeat,
+          linear-gradient(var(--c), var(--c)) bottom right / 16px 2px no-repeat,
+          linear-gradient(var(--c), var(--c)) bottom right / 2px 16px no-repeat;
+        filter: drop-shadow(0 0 3px rgba(var(--accent-rgb),0.8));
+      }
+      .card:hover .card-img::after, .card.linked .card-img::after { inset: 6px; opacity: 1; }
+    }
+    @keyframes scan {
+      0%   { top: -30%; opacity: 1; }
+      100% { top: 100%; opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card, .map-dot, .map-dot.map-dot-hot, .card:hover .card-img::before { animation: none !important; }
+      .card-img::after { transition: none; }
+    }
+
+    /* 游標聚光：滑鼠附近的網格線微微亮起（只在有滑鼠的裝置、未開減少動態效果時） */
+    .grid-glow {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(var(--accent-rgb),0.32) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--accent-rgb),0.32) 1px, transparent 1px),
+        radial-gradient(circle at var(--mx, -999px) var(--my, -999px), rgba(var(--accent-rgb),0.07), transparent 70%);
+      background-size: 44px 44px, 44px 44px, 100% 100%;
+      -webkit-mask-image: radial-gradient(220px circle at var(--mx, -999px) var(--my, -999px), #000, transparent 75%);
+              mask-image: radial-gradient(220px circle at var(--mx, -999px) var(--my, -999px), #000, transparent 75%);
+      opacity: 0; transition: opacity 0.4s;
+    }
+    .grid-glow.on { opacity: 1; }
+    @media (hover: none), (prefers-reduced-motion: reduce) { .grid-glow { display: none; } }
