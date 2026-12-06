@@ -991,7 +991,7 @@ function externalLinks(genus, species) {
   const name = `${genus.trim()} ${sp}`, q = encodeURIComponent(name);
   return `<span class="ext-links">
     <a href="https://www.gbif.org/species/search?q=${q}" target="_blank" rel="noopener" title="全球生物多樣性資訊機構：全世界的分布紀錄">GBIF ↗</a>
-    <a href="https://portal.boldsystems.org/result?query=${encodeURIComponent(name + '[tax]')}" target="_blank" rel="noopener" title="BOLD：DNA 條碼資料">BOLD ↗</a>
+    <a href="https://portal.boldsystems.org/result?query=${encodeURIComponent('"' + name + '"[tax]')}" target="_blank" rel="noopener" title="BOLD：DNA 條碼資料">BOLD ↗</a>
     <a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?name=${q}" target="_blank" rel="noopener" title="NCBI：分類與基因序列">NCBI ↗</a>
   </span>`;
 }
