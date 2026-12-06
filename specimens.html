@@ -41,7 +41,12 @@
 
       <span class="filter-label">性別</span>
       <div class="filter-wrap">
-        <select id="genderFilter" class="filter-select"><option value="">全部</option></select>
+        <select id="genderFilter" class="filter-select"><option value="">全部性別</option></select>
+      </div>
+
+      <span class="filter-label">採集地</span>
+      <div class="filter-wrap">
+        <select id="localityFilter" class="filter-select"><option value="">全部採集地</option></select>
       </div>
 
       <button id="clearBtn" title="清除篩選">✕ 清除篩選</button>
@@ -53,7 +58,14 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-          <input id="searchInput" type="text" placeholder="搜尋名稱…" />
+          <input id="searchInput" type="text" placeholder="搜尋名稱、採集地、寄主…" />
+        </div>
+        <div class="filter-wrap sort-wrap">
+          <select id="sortSelect" class="filter-select" title="排序">
+            <option value="id">依編號排序</option>
+            <option value="date-desc">採集日期：新→舊</option>
+            <option value="date-asc">採集日期：舊→新</option>
+          </select>
         </div>
       </div>
       <p class="results-info" id="resultsInfo"></p>
@@ -187,6 +199,8 @@ const searchInput     = document.getElementById('searchInput');
 const categoryFilter  = document.getElementById('categoryFilter');
 const speciesFilter   = document.getElementById('speciesFilter');
 const genderFilter    = document.getElementById('genderFilter');
+const localityFilter  = document.getElementById('localityFilter');
+const sortSelect      = document.getElementById('sortSelect');
 const clearBtn        = document.getElementById('clearBtn');
 const resultsInfo     = document.getElementById('resultsInfo');
 
@@ -241,15 +255,18 @@ function currentFilters() {
     cat: categoryFilter.value,
     sp:  speciesFilter.value,
     gen: genderFilter.value,
+    loc: localityFilter.value,
   };
 }
 
 // 判斷某筆是否符合篩選；ignore 指定要略過的某個條件（用於計算該下拉的可選項）
 function rowMatches(d, f, ignore) {
-  if (ignore !== 'q'   && f.q   && !(d.name.toLowerCase().includes(f.q) || (d.sciName||'').toLowerCase().includes(f.q))) return false;
+  if (ignore !== 'q'   && f.q   && ![d.name, d.sciName, d['採集地'], d['寄主']]
+        .some(v => (v || '').toLowerCase().includes(f.q))) return false;
   if (ignore !== 'cat' && f.cat && d.category !== f.cat) return false;
   if (ignore !== 'sp'  && f.sp  && `${d.category} ${d.species}` !== f.sp) return false;
   if (ignore !== 'gen' && f.gen && d._sex !== f.gen) return false;
+  if (ignore !== 'loc' && f.loc && (d['採集地'] || '') !== f.loc) return false;
   return true;
 }
 
@@ -261,19 +278,41 @@ function refreshFilterOptions() {
     ? { value: `${d.category} ${d.species}`,
         label: d._zh ? `${d._zh}（${d.category} ${d.species}）` : `${d.category} ${d.species}` }
     : ''), '全部種', f.sp);
-  fillSelect(genderFilter,   DATA.filter(d => rowMatches(d, f, 'gen')).map(d => d._sex),          '全部',     f.gen);
+  fillSelect(genderFilter,   DATA.filter(d => rowMatches(d, f, 'gen')).map(d => d._sex),          '全部性別', f.gen);
+  fillSelect(localityFilter, DATA.filter(d => rowMatches(d, f, 'loc')).map(d => d['採集地']),     '全部採集地', f.loc);
 }
 
 function initCategories() {
   refreshFilterOptions();
 }
 
+// ── 排序 ──
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+// 「2025.Apr.14」「2026」→ 可比較的數字；沒有日期回傳 null（排在最後）
+function dateKey(s) {
+  const m = (s || '').match(/(\d{4})(?:[.\-\/\s]+([A-Za-z]{3,}|\d{1,2}))?(?:[.\-\/\s]+(\d{1,2}))?/);
+  if (!m) return null;
+  const mon = m[2] ? (MONTHS[m[2].slice(0, 3).toLowerCase()] || parseInt(m[2], 10) || 0) : 0;
+  return +m[1] * 10000 + mon * 100 + (m[3] ? +m[3] : 0);
+}
+const byId = (a, b) => a.id.localeCompare(b.id, 'en', { numeric: true, sensitivity: 'base' });
+function sortRows(rows) {
+  const mode = sortSelect.value;
+  if (mode === 'id') return rows.sort(byId);
+  const dir = mode === 'date-asc' ? 1 : -1;
+  return rows.sort((a, b) => {
+    const ka = dateKey(a.date), kb = dateKey(b.date);
+    if (ka === null || kb === null) return ka === kb ? byId(a, b) : (ka === null ? 1 : -1);
+    return (ka - kb) * dir || byId(a, b);
+  });
+}
+
 function renderGrid() {
   refreshFilterOptions();           // 先依目前選擇重算各下拉的可選項（交集）
   const f = currentFilters();
-  const filtered = DATA.filter(d => rowMatches(d, f, null));
+  const filtered = sortRows(DATA.filter(d => rowMatches(d, f, null)));
 
-  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sp || f.gen));
+  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sp || f.gen || f.loc));
   resultsInfo.textContent = `共 ${filtered.length} 筆`;
   grid.innerHTML = '';
 
@@ -339,6 +378,39 @@ function openViewer(list, idx) {
 function closeViewer() {
   viewer.classList.remove('open');
   document.body.style.overflow = '';
+  setHash('');
+}
+
+// 每隻標本的專屬網址：specimens.html#Cer45（可複製分享，打開就直接看到那一隻）
+function setHash(id) {
+  const url = location.pathname + location.search + (id ? '#' + encodeURIComponent(id) : '');
+  try { history.replaceState(null, '', url); } catch (e) { /* 部分瀏覽器的本機檔案不允許，略過 */ }
+}
+function openFromHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (!id) return;
+  const f = currentFilters();
+  let list = sortRows(DATA.filter(d => rowMatches(d, f, null)));
+  let idx = list.findIndex(d => d.id === id);
+  if (idx < 0) { list = sortRows(DATA.slice()); idx = list.findIndex(d => d.id === id); }
+  if (idx >= 0) openViewer(list, idx);
+}
+window.addEventListener('hashchange', openFromHash);
+
+function copyLink(btn) {
+  const url = location.href;
+  const done = ok => {
+    btn.textContent = ok ? '✓ 已複製連結' : url;
+    setTimeout(() => { btn.textContent = '🔗 複製這隻標本的連結'; }, 2500);
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(url).then(() => done(true), () => done(false));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = url; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove(); done(ok);
+  }
 }
 
 function stepSpecimen(delta) {
@@ -350,6 +422,7 @@ function showSpecimen(idx) {
   const d = VIEW.list[idx];
   VIEW.idx    = idx;
   VIEW.images = getImages(d);
+  setHash(d.id);
 
   viewerTitle.textContent = d.name;
   viewerSci.textContent   = d.sciName || '';
@@ -382,7 +455,9 @@ function showSpecimen(idx) {
       滑鼠：滾輪縮放、拖曳移動、雙擊放大／還原<br><kbd>Esc</kbd> 關閉</div>
       <div class="help-touch">雙指縮放、拖曳移動、點兩下放大／還原<br>左右滑動換照片</div>
     </div>`;
-  viewerInfo.innerHTML = `<div class="modal-tags">${tags}</div>${info}${help}`;
+  viewerInfo.innerHTML = `<div class="modal-tags">${tags}</div>${info}
+    <button type="button" class="copy-link">🔗 複製這隻標本的連結</button>${help}`;
+  viewerInfo.querySelector('.copy-link').addEventListener('click', e => copyLink(e.currentTarget));
   viewerInfo.scrollTop = 0;
   viewer.querySelector('.modal').scrollTop = 0;
 
@@ -558,7 +633,8 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 
-const FILTERS = [categoryFilter, speciesFilter, genderFilter];
+const FILTERS = [categoryFilter, speciesFilter, genderFilter, localityFilter];
+sortSelect.addEventListener('change', renderGrid);
 searchInput.addEventListener('input', renderGrid);
 FILTERS.forEach(el => el.addEventListener('change', renderGrid));
 
@@ -602,6 +678,7 @@ dataReady
     DATA     = parseCSV(csvText).map(transformRow);
     initCategories();
     renderGrid();
+    openFromHash();
   })
   .catch(err => {
     grid.innerHTML = `<div class="empty">資料載入失敗：${err.message}</div>`;

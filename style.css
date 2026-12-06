@@ -200,7 +200,7 @@
     }
 
     .filter-panel {
-      width: 148px;
+      width: 170px;
       flex-shrink: 0;
       position: sticky;
       top: 72px;
@@ -269,9 +269,11 @@
     .specimen-toolbar {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 0.75rem;
       margin-bottom: 1rem;
     }
+    .sort-wrap .filter-select { width: auto; }
     .search-wrap { position: relative; }
     .search-wrap svg {
       position: absolute;
@@ -288,7 +290,8 @@
       border-radius: 6px;
       padding: 0.4rem 0.75rem 0.4rem 2.2rem;
       font-size: 0.9rem;
-      width: 220px;
+      width: 260px;
+      max-width: 100%;
       outline: none;
       transition: border-color 0.2s;
     }
@@ -535,6 +538,20 @@
       padding-bottom: 0.3rem;
     }
     .modal-section p { font-size: 0.93rem; line-height: 1.8; color: var(--text); word-break: break-word; }
+    .copy-link {
+      width: 100%;
+      margin-top: 0.5rem;
+      background: var(--navy3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      font: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+      word-break: break-all;
+    }
+    .copy-link:hover { border-color: var(--gold); color: var(--gold); }
     .viewer-help {
       margin-top: 1.5rem;
       padding-top: 0.8rem;
@@ -636,4 +653,17 @@
       .filter-label { display: none; }
       .filter-panel .filter-wrap { flex: 1; min-width: 120px; }
       #clearBtn { width: auto; margin-top: 0; }
+      .specimen-toolbar { gap: 0.5rem; }
+      .search-wrap { flex: 1 1 100%; }
+      #searchInput { width: 100%; }
+      .results-info { margin-bottom: 0.75rem; }
+      /* 手機：一排兩張卡片 */
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .card-body { padding: 0.55rem 0.6rem 0.65rem; }
+      .card-name { font-size: 0.9rem; }
+      .card-sci  { font-size: 0.7rem; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+      .card-meta { margin-top: 0.35rem; }
+      .card-meta .tag { font-size: 0.65rem; padding: 0.1rem 0.35rem; }
+      .card-date { font-size: 0.68rem; }
+      .card-img  { font-size: 1.8rem; }
     }
