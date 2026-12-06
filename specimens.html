@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=20261207-2">
+  <link rel="stylesheet" href="style.css?v=20261207-3">
 </head>
 <body>
 
@@ -20,6 +20,7 @@
     <nav class="tab-nav">
       <a class="tab-btn" href="index.html">認識庫蠓</a>
       <a class="tab-btn active" href="specimens.html">標本影像</a>
+      <a class="tab-btn" href="key.html">翅斑檢索</a>
     </nav>
   </div>
 </header>
@@ -87,6 +88,10 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
           <span>地圖</span>
         </button>
+        <button type="button" class="map-toggle" id="speciesToggle" aria-pressed="false" title="以物種為單位瀏覽">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          <span>物種一覽</span>
+        </button>
         <div class="filter-wrap sort-wrap">
           <select id="sortSelect" class="filter-select" title="排序">
             <option value="id">依編號排序</option>
@@ -99,6 +104,7 @@
         <div class="site-map" id="siteMap" role="region" aria-label="採集地地圖"></div>
         <p class="map-note" id="mapNote"></p>
       </div>
+      <div class="species-panel" id="speciesPanel" hidden></div>
       <p class="results-info" id="resultsInfo"></p>
       <div class="grid" id="grid"></div>
     </section>
@@ -139,6 +145,29 @@
   </div>
 </div>
 
+<!-- 比較清單（選了標本後出現在畫面下方）-->
+<div class="cmp-tray" id="cmpTray" hidden>
+  <span class="cmp-tray-label">並排比較</span>
+  <div class="cmp-tray-items" id="cmpTrayItems"></div>
+  <button type="button" class="cmp-go" id="cmpGo">開始比較</button>
+  <button type="button" class="cmp-clear" id="cmpClear" title="清空比較清單">清空</button>
+</div>
+
+<!-- 並排比較視窗 -->
+<div class="modal-overlay cmp-overlay" id="cmpView">
+  <div class="cmp-modal" role="dialog" aria-modal="true" aria-label="並排比較">
+    <div class="cmp-head">
+      <h2>並排比較</h2>
+      <label class="cmp-opt">部位
+        <span class="filter-wrap"><select id="cmpPart" class="filter-select"></select></span>
+      </label>
+      <label class="cmp-opt cmp-sync"><input type="checkbox" id="cmpSync" checked> 同步縮放、移動</label>
+      <button type="button" class="modal-close" id="cmpClose" title="關閉（Esc）">×</button>
+    </div>
+    <div class="cmp-panes" id="cmpPanes"></div>
+  </div>
+</div>
+
 <!-- ── Footer ──────────────────────────────────────────────────────── -->
 <footer>
   庫蠓標本影像 © 臺灣大學昆蟲學系寄生蟲實驗室 · 持續收錄中
@@ -151,6 +180,7 @@
 <script src="lastupdated.js"></script>
 <script src="lib/leaflet/leaflet.js"></script>
 <script src="lib/taiwan-lines.js"></script>
+<script src="lib/wing-key.js"></script>
 <script>
 'use strict';
 
@@ -212,6 +242,7 @@ function transformRow(r) {
     image:    num,
     _sex:     (r['sex']    || '').trim(),
     _zh:      (r['中文名']  || '').trim(),
+    _group:   /^(NA|N\/A|-)$/i.test((r['Wing_type'] || '').trim()) ? '' : (r['Wing_type'] || '').trim(),
     _lat:     parseFloat(lat),
     _lon:     parseFloat(lon),
   };
@@ -368,6 +399,8 @@ function renderGrid() {
     resultsInfo.appendChild(chip);
   }
   renderMap(f);
+  renderSpeciesPanel(f);
+  if (SPECIES_VIEW) { renderSpeciesGrid(filtered); return; }
   grid.innerHTML = '';
 
   if (!filtered.length) {
@@ -413,6 +446,8 @@ function renderGrid() {
       });
       setThumbSrc(im, imgs[0]);
     }
+    addCompareButton(card, d);
+    if (CMP.ids.includes(d.id)) { card.classList.add('cmp-picked'); card.querySelector('.cmp-btn').classList.add('on'); }
     card.addEventListener('click', () => openViewer(filtered, i));
     card.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openViewer(filtered, i); }
@@ -482,6 +517,7 @@ function closeViewer() {
   viewer.classList.remove('open');
   document.body.style.overflow = '';
   setHash('');
+  syncSpeciesHash();
 }
 
 // 每隻標本的專屬網址：specimens.html#Cer45（可複製分享，打開就直接看到那一隻）
@@ -492,6 +528,11 @@ function setHash(id) {
 function openFromHash() {
   const id = decodeURIComponent(location.hash.slice(1));
   if (!id) return;
+  if (id.startsWith('sp=')) {                       // 物種連結：specimens.html#sp=Culicoides arakawae
+    const key = id.slice(3);
+    if (DATA.some(d => spKey(d) === key)) openSpecies(key);
+    return;
+  }
   const f = currentFilters();
   let list = sortRows(DATA.filter(d => rowMatches(d, f, null)));
   let idx = list.findIndex(d => d.id === id);
@@ -500,11 +541,11 @@ function openFromHash() {
 }
 window.addEventListener('hashchange', openFromHash);
 
-function copyLink(btn) {
+function copyLink(btn, label = '🔗 複製這隻標本的連結') {
   const url = location.href;
   const done = ok => {
     btn.textContent = ok ? '✓ 已複製連結' : url;
-    setTimeout(() => { btn.textContent = '🔗 複製這隻標本的連結'; }, 2500);
+    setTimeout(() => { btn.textContent = label; }, 2500);
   };
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(url).then(() => done(true), () => done(false));
@@ -559,9 +600,16 @@ function showSpecimen(idx) {
       滑鼠：滾輪縮放、拖曳移動、雙擊放大／還原<br><kbd>Esc</kbd> 關閉</div>
       <div class="help-touch">雙指縮放、拖曳移動、點兩下放大／還原<br>左右滑動換照片</div>
     </div>`;
-  viewerInfo.innerHTML = `<div class="modal-tags">${tags}</div>${info}
+  const ext = externalLinks(d.category, d.species);
+  const spLink = spKey(d) ? `<div class="modal-section"><h4>物種</h4><p><a href="#" class="sp-open">看${escapeHtml(speciesInfo(spKey(d)).zh || d.species)}的所有標本 →</a></p>${ext ? `<p class="ext-row">${ext}</p>` : ''}</div>` : '';
+  viewerInfo.innerHTML = `<div class="modal-tags">${tags}</div>${info}${spLink}
+    <button type="button" class="copy-link cmp-add" data-id="${escapeHtml(d.id)}"></button>
     <button type="button" class="copy-link">🔗 複製這隻標本的連結</button>${help}`;
-  viewerInfo.querySelector('.copy-link').addEventListener('click', e => copyLink(e.currentTarget));
+  viewerInfo.querySelector('.copy-link:not(.cmp-add)').addEventListener('click', e => copyLink(e.currentTarget));
+  viewerInfo.querySelector('.cmp-add').addEventListener('click', () => toggleCompare(d.id));
+  const so = viewerInfo.querySelector('.sp-open');
+  if (so) so.addEventListener('click', e => { e.preventDefault(); const k = spKey(d); closeViewer(); openSpecies(k); });
+  updateCompareUI();
   viewerInfo.scrollTop = 0;
   viewer.querySelector('.modal').scrollTop = 0;
 
@@ -746,6 +794,7 @@ FILTERS.forEach(el => el.addEventListener('change', () => {
   if (el === categoryFilter && subgenusFilter.value && categoryFilter.value &&
       !subgenusFilter.value.startsWith(categoryFilter.value + '|')) subgenusFilter.value = '';
   renderGrid();
+  syncSpeciesHash();
 }));
 
 clearBtn.addEventListener('click', () => {
@@ -753,6 +802,7 @@ clearBtn.addEventListener('click', () => {
   FILTERS.forEach(el => { el.value = ''; });
   MAP.pick = '';
   renderGrid();
+  syncSpeciesHash();
 });
 
 // ── 採集地地圖 ──────────────────────────────────────────────────────
@@ -900,6 +950,359 @@ function linkCards(key, on) {
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+// ── 物種：物種一覽、物種介紹、外部資料庫連結 ─────────────────────────
+//    物種的單位和「種」篩選相同：「屬 種名」（例如 Culicoides arakawae）。
+const speciesPanel  = $id('speciesPanel');
+const speciesToggle = $id('speciesToggle');
+let SPECIES_VIEW = false;
+
+const spKey = d => d.species ? `${d.category} ${d.species}` : '';
+
+// 一個物種的整理資料（中文名取最常用的寫法）
+function speciesInfo(key, rows) {
+  rows = rows || DATA.filter(d => spKey(d) === key);
+  const most = arr => {
+    const c = new Map(); arr.filter(Boolean).forEach(v => c.set(v, (c.get(v) || 0) + 1));
+    return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  };
+  const d0 = rows[0] || {};
+  const dates = rows.map(d => ({ k: dateKey(d.date), s: d.date })).filter(x => x.k).sort((a, b) => a.k - b.k);
+  const sexes = new Map();
+  rows.forEach(d => { const s = d._sex || '未記錄'; sexes.set(s, (sexes.get(s) || 0) + 1); });
+  return {
+    key, rows,
+    genus: d0.category || '', species: d0.species || '',
+    zh: most(rows.map(d => d._zh)),
+    subgenus: most(rows.map(d => d.subgenus)),
+    group: most(rows.map(d => d._group)),
+    sites: [...new Set(rows.map(d => d['採集地']).filter(Boolean))],
+    hosts: [...new Set(rows.map(d => d['寄主']).filter(h => h && !/^(NA|N\/A|-)$/i.test(h)))],
+    sexes,
+    first: dates[0]?.s || '', last: dates[dates.length - 1]?.s || '',
+    cover: (rows.find(d => getImages(d).length) || null),
+  };
+}
+
+// 外部資料庫：只有正式學名（小寫拉丁字母，去掉「?」）才產生連結
+function externalLinks(genus, species) {
+  const sp = (species || '').replace(/\?/g, '').trim();
+  if (!/^[A-Z][a-z]+$/.test((genus || '').trim()) || !/^[a-z-]+$/.test(sp)) return '';
+  const name = `${genus.trim()} ${sp}`, q = encodeURIComponent(name);
+  return `<span class="ext-links">
+    <a href="https://www.gbif.org/species/search?q=${q}" target="_blank" rel="noopener" title="全球生物多樣性資訊機構：全世界的分布紀錄">GBIF ↗</a>
+    <a href="https://portal.boldsystems.org/result?query=${encodeURIComponent(name + '[tax]')}" target="_blank" rel="noopener" title="BOLD：DNA 條碼資料">BOLD ↗</a>
+    <a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?name=${q}" target="_blank" rel="noopener" title="NCBI：分類與基因序列">NCBI ↗</a>
+  </span>`;
+}
+
+function sciHtml(info) {
+  return `<i>${escapeHtml(info.genus)}</i>${info.subgenus ? ` (<i>${escapeHtml(info.subgenus)}</i>)` : ''} <i>${escapeHtml(info.species)}</i>`;
+}
+
+// 選了某個種 → 表格上方出現這個種的介紹
+function renderSpeciesPanel(f) {
+  if (!f.sp || SPECIES_VIEW) { speciesPanel.hidden = true; return; }
+  const info = speciesInfo(f.sp);
+  if (!info.rows.length) { speciesPanel.hidden = true; return; }
+  const sexTxt = [...info.sexes.entries()].map(([s, n]) => `${escapeHtml(s)} ${n}`).join('　');
+  const period = info.first ? (info.first === info.last ? info.first : `${info.first} – ${info.last}`) : '';
+  const traits = (window.WING_KEY && WING_KEY.describe) ? WING_KEY.describe(f.sp) : '';
+  const row = (k, v) => v ? `<div class="sp-row"><span>${k}</span><p>${v}</p></div>` : '';
+  speciesPanel.innerHTML = `
+    <div class="sp-cover">${info.cover ? `<img alt="">` : '🦟'}</div>
+    <div class="sp-main">
+      <p class="sp-kicker">SPECIES · 物種介紹</p>
+      <h2>${escapeHtml(info.zh || info.species)}</h2>
+      <p class="sp-sci">${sciHtml(info)}</p>
+      <div class="sp-rows">
+        ${row('種群', info.group ? escapeHtml(info.group) : '')}
+        ${row('標本', `<b>${info.rows.length}</b> 隻${sexTxt ? `（${sexTxt}）` : ''}`)}
+        ${row('採集期間', escapeHtml(period))}
+        ${row('採集地', info.sites.length ? `<b>${info.sites.length}</b> 處：${info.sites.map(escapeHtml).join('、')}` : '')}
+        ${row('寄主', info.hosts.map(escapeHtml).join('、'))}
+        ${row('翅斑特徵', traits)}
+        ${row('外部資料庫', externalLinks(info.genus, info.species))}
+      </div>
+      <button type="button" class="copy-link sp-copy">🔗 複製這個物種的連結</button>
+    </div>`;
+  if (info.cover) setThumbSrc(speciesPanel.querySelector('.sp-cover img'), getImages(info.cover)[0]);
+  speciesPanel.querySelector('.sp-copy').addEventListener('click', e => copyLink(e.currentTarget, '🔗 複製這個物種的連結'));
+  speciesPanel.hidden = false;
+}
+
+// 「物種一覽」：每個種一格（套用目前的屬、亞屬、採集地、搜尋等篩選）
+function renderSpeciesGrid(filtered) {
+  const groups = new Map();
+  filtered.forEach(d => { const k = spKey(d); if (k) (groups.get(k) || groups.set(k, []).get(k)).push(d); });
+  const list = [...groups.entries()].map(([k, rows]) => speciesInfo(k, rows))
+    .sort((a, b) => a.key.localeCompare(b.key, 'en'));
+  const noName = filtered.filter(d => !spKey(d)).length;
+  resultsInfo.innerHTML = `共<b>${list.length}</b>種${noName ? `<span class="results-note">另有 ${noName} 隻標本尚未鑑定到種</span>` : ''}`;
+  grid.innerHTML = '';
+  if (!list.length) { grid.innerHTML = '<div class="empty">找不到符合的物種</div>'; return; }
+  list.forEach((info, i) => {
+    const card = document.createElement('div');
+    card.className = 'card sp-card';
+    card.tabIndex = 0;
+    if (i < 24) card.style.animationDelay = `${i * 35}ms`;
+    card.innerHTML = `
+      <div class="card-img">${info.cover ? '<img alt="" loading="lazy">' : '🦟'}</div>
+      <div class="card-body">
+        <div class="card-name">${escapeHtml(info.zh || info.species)}</div>
+        <div class="card-sci">${escapeHtml(info.genus)} ${escapeHtml(info.species)}</div>
+        <div class="sp-count"><b>${info.rows.length}</b> 隻 · <b>${info.sites.length}</b> 個採集地</div>
+      </div>`;
+    if (info.cover) {
+      const im = card.querySelector('img');
+      im.addEventListener('load', () => {
+        const r = im.naturalWidth / im.naturalHeight, box = 9 / 5;
+        im.classList.toggle('wide', Math.min(r, box) / Math.max(r, box) >= 0.95);
+      });
+      setThumbSrc(im, getImages(info.cover)[0]);
+    }
+    const go = () => openSpecies(info.key);
+    card.addEventListener('click', go);
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    grid.appendChild(card);
+  });
+}
+
+function setSpeciesView(on) {
+  SPECIES_VIEW = on;
+  speciesToggle.classList.toggle('on', on);
+  speciesToggle.setAttribute('aria-pressed', on);
+  renderGrid();
+}
+
+// 打開某個種：設定「種」篩選、回到標本方塊，並更新網址（#sp=屬 種名）
+function openSpecies(key) {
+  searchInput.value = '';                        // 看物種時先清掉其他條件，才看得到這個種的全部標本
+  FILTERS.forEach(el => { el.value = ''; });
+  MAP.pick = '';
+  SPECIES_VIEW = false;
+  speciesToggle.classList.remove('on');
+  speciesToggle.setAttribute('aria-pressed', false);
+  renderGrid();                 // 先重算選項，種的下拉才會有這個值
+  speciesFilter.value = key;
+  renderGrid();
+  syncSpeciesHash();
+  speciesPanel.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+}
+function syncSpeciesHash() {
+  if (viewer.classList.contains('open')) return;
+  setHash(speciesFilter.value ? 'sp=' + speciesFilter.value : '');
+}
+speciesToggle.addEventListener('click', () => setSpeciesView(!SPECIES_VIEW));
+
+
+// ── 並排比較：最多兩隻標本，左右（手機為上下）並排，可同步縮放 ─────────
+const CMP = { ids: [], panes: [], sync: true, busy: false };
+const cmpTray = $id('cmpTray'), cmpTrayItems = $id('cmpTrayItems');
+const cmpView = $id('cmpView'), cmpPanes = $id('cmpPanes'), cmpPart = $id('cmpPart');
+const CMP_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="7.5" height="14"/><rect x="13.5" y="5" width="7.5" height="14"/></svg>';
+
+// 照片的「部位」：依檔名判斷（兩種命名都認得：「Cer11 Wings.png」「cer16_win_4x.png」）
+const PARTS = [
+  [/wing|(^|[_\s.])win[_\s.]/i, '翅膀'], [/head|(^|[_\s.])hea[_\s.]/i, '頭部'],
+  [/antenna|(^|[_\s.])ant[_\s.]/i, '觸角'], [/(^|[_\s.])pal[_\s.]|palp/i, '觸鬚'],
+  [/(^|[_\s.])(man|lac)[_\s.]/i, '口器'], [/thorax|(^|[_\s.])tho[_\s.]/i, '胸部'],
+  [/leg|(^|[_\s.])hin[_\s.]/i, '足'], [/abdomen|(^|[_\s.])abd[_\s.]/i, '腹部'],
+  [/(^|[_\s.])spe[_\s.]|sperm/i, '精囊'], [/(^|[_\s.])gen[_\s.]|genital/i, '生殖器'],
+  [/(^|[_\s.])ful[_\s.]|body|habitus/i, '全身'],
+];
+function partOf(src) {
+  const n = '_' + decodeURIComponent(src.split('/').pop()).replace(/\.[^.]+$/, '') + '_';
+  const hit = PARTS.find(([re]) => re.test(n));
+  return hit ? hit[1] : '其他';
+}
+
+function toggleCompare(id) {
+  const i = CMP.ids.indexOf(id);
+  if (i >= 0) CMP.ids.splice(i, 1);
+  else { CMP.ids.push(id); if (CMP.ids.length > 2) CMP.ids.shift(); }
+  updateCompareUI();
+}
+
+function updateCompareUI() {
+  grid.querySelectorAll('.cmp-btn').forEach(b => {
+    const on = CMP.ids.includes(b.dataset.id);
+    b.classList.toggle('on', on);
+    b.title = on ? '從比較清單移除' : '加入並排比較';
+    b.closest('.card').classList.toggle('cmp-picked', on);
+  });
+  const vb = viewerInfo.querySelector('.cmp-add');
+  if (vb) vb.innerHTML = CMP.ids.includes(vb.dataset.id) ? '✓ 已加入比較（再按一下移除）' : `${CMP_ICON} 加入並排比較`;
+  cmpTray.hidden = !CMP.ids.length;
+  cmpTrayItems.innerHTML = '';
+  CMP.ids.forEach(id => {
+    const d = DATA.find(x => x.id === id); if (!d) return;
+    const it = document.createElement('span');
+    it.className = 'cmp-item';
+    const im = getImages(d)[0];
+    it.innerHTML = `${im ? '<img alt="">' : ''}<span>${escapeHtml(d.name)}</span><button type="button" title="移除">×</button>`;
+    if (im) setThumbSrc(it.querySelector('img'), im);
+    it.querySelector('button').addEventListener('click', () => toggleCompare(id));
+    cmpTrayItems.appendChild(it);
+  });
+  if (CMP.ids.length < 2) cmpTrayItems.insertAdjacentHTML('beforeend', '<span class="cmp-hint">再選一隻標本（按方塊左上角的 ⧉）</span>');
+  $id('cmpGo').disabled = CMP.ids.length < 2;
+}
+
+function addCompareButton(card, d) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'cmp-btn'; b.dataset.id = d.id;
+  b.innerHTML = CMP_ICON; b.setAttribute('aria-label', '加入並排比較');
+  b.addEventListener('click', e => { e.stopPropagation(); toggleCompare(d.id); });
+  b.addEventListener('keydown', e => e.stopPropagation());
+  card.appendChild(b);
+}
+
+// 一個比較窗格：可縮放、拖曳的圖片＋該標本的縮圖列
+function makePane(d) {
+  const el = document.createElement('div');
+  el.className = 'cmp-pane';
+  el.innerHTML = `
+    <div class="cmp-title"><b>${escapeHtml(d.name)}</b><span>${escapeHtml(d.sciName || '')}</span></div>
+    <div class="cmp-stage"><img alt="" draggable="false"><div class="stage-empty" hidden>🦟<span>沒有這個部位的照片</span></div></div>
+    <div class="cmp-thumbs"></div>`;
+  const P = { d, el, images: getImages(d), photo: 0, s: 1, x: 0, y: 0,
+    stage: el.querySelector('.cmp-stage'), img: el.querySelector('.cmp-stage img'),
+    empty: el.querySelector('.stage-empty') };
+  P.images.forEach((src, i) => {
+    const t = document.createElement('img');
+    t.className = 'thumb'; t.alt = ''; t.title = partOf(src);
+    setThumbSrc(t, src);
+    t.addEventListener('click', () => { showPanePhoto(P, i); cmpPart.value = partOf(src); });
+    el.querySelector('.cmp-thumbs').appendChild(t);
+  });
+  bindPaneZoom(P);
+  return P;
+}
+
+function showPanePhoto(P, i) {
+  const has = i >= 0 && i < P.images.length;
+  P.img.hidden = !has; P.empty.hidden = has;
+  P.el.querySelectorAll('.cmp-thumbs .thumb').forEach((t, k) => t.classList.toggle('active', k === i));
+  if (!has) return;
+  P.photo = i;
+  P.img.onload = () => paneApply(P);
+  P.img.src = P.images[i];
+  P.s = 1; P.x = 0; P.y = 0; paneApply(P);
+}
+
+function paneBox(P) {
+  const w = P.stage.clientWidth, h = P.stage.clientHeight;
+  const nw = P.img.naturalWidth || w, nh = P.img.naturalHeight || h;
+  const r = Math.min(w / nw, h / nh), cw = nw * r, ch = nh * r;
+  return { w, h, ox: (w - cw) / 2, oy: (h - ch) / 2, cw, ch };
+}
+function paneApply(P, fromSync) {
+  if (P.s <= 1) { P.s = 1; P.x = 0; P.y = 0; }
+  else {
+    const b = paneBox(P);
+    P.x = clampAxis(P.x, b.w, b.ox, b.cw, P.s);
+    P.y = clampAxis(P.y, b.h, b.oy, b.ch, P.s);
+  }
+  P.img.style.transform = `translate(${P.x}px, ${P.y}px) scale(${P.s})`;
+  P.stage.classList.toggle('zoomed', P.s > 1);
+  if (CMP.sync && !fromSync) {          // 同步：另一格套用相同的放大倍率與相對位置
+    const w = P.stage.clientWidth || 1, h = P.stage.clientHeight || 1;
+    CMP.panes.forEach(Q => {
+      if (Q === P) return;
+      Q.s = P.s; Q.x = P.x / w * Q.stage.clientWidth; Q.y = P.y / h * Q.stage.clientHeight;
+      paneApply(Q, true);
+    });
+  }
+}
+function paneZoomAt(P, px, py, factor) {
+  const s2 = Math.min(ZMAX, Math.max(1, P.s * factor)), k = s2 / P.s;
+  P.x = px - (px - P.x) * k; P.y = py - (py - P.y) * k; P.s = s2;
+  paneApply(P);
+}
+function bindPaneZoom(P) {
+  const pt = e => { const r = P.stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const ptrs = new Map(); let drag = null, pinch = null, tap = 0;
+  P.stage.addEventListener('wheel', e => {
+    if (P.img.hidden) return;
+    e.preventDefault(); const p = pt(e); paneZoomAt(P, p.x, p.y, Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+  P.stage.addEventListener('pointerdown', e => {
+    if (P.img.hidden) return;
+    P.stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, pt(e));
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: P.s }; drag = null; }
+    else if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, zx: P.x, zy: P.y, moved: false };
+  });
+  P.stage.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, pt(e));
+    if (pinch && ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      paneZoomAt(P, (a.x + b.x) / 2, (a.y + b.y) / 2, (pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d) / P.s);
+    } else if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+      if (P.s > 1) { P.x = drag.zx + dx; P.y = drag.zy + dy; paneApply(P); }
+    }
+  });
+  const end = e => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+    if (drag && !drag.moved && !ptrs.size) {
+      const now = Date.now(), p = pt(e);
+      if (now - tap < 350) { if (P.s > 1) { P.s = 1; paneApply(P); } else paneZoomAt(P, p.x, p.y, 2.5); tap = 0; }
+      else tap = now;
+    }
+    if (!ptrs.size) drag = null;
+  };
+  P.stage.addEventListener('pointerup', end);
+  P.stage.addEventListener('pointercancel', end);
+}
+
+// 部位選單：列出兩隻標本照片的所有部位；選了就兩邊一起換到該部位
+function setComparePart(part) {
+  CMP.panes.forEach(P => {
+    const i = P.images.findIndex(src => partOf(src) === part);
+    showPanePhoto(P, i);
+  });
+}
+
+function openCompare() {
+  const rows = CMP.ids.map(id => DATA.find(d => d.id === id)).filter(Boolean);
+  if (rows.length < 2) return;
+  if (viewer.classList.contains('open')) closeViewer();
+  cmpPanes.innerHTML = '';
+  CMP.panes = rows.map(makePane);
+  CMP.panes.forEach(P => cmpPanes.appendChild(P.el));
+  // 部位：依出現次數排序，預設優先選翅膀（兩隻都有的部位優先）
+  const count = new Map();
+  CMP.panes.forEach(P => new Set(P.images.map(s => partOf(s))).forEach(p => count.set(p, (count.get(p) || 0) + 1)));
+  const parts = [...count.keys()].sort((a, b) => count.get(b) - count.get(a) || a.localeCompare(b));
+  cmpPart.innerHTML = parts.map(p => `<option>${escapeHtml(p)}</option>`).join('');
+  const def = parts.find(p => count.get(p) === 2 && p === '翅膀') || parts.find(p => count.get(p) === 2) || parts[0];
+  cmpView.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  if (def) { cmpPart.value = def; setComparePart(def); }
+  else CMP.panes.forEach(P => showPanePhoto(P, -1));
+}
+function closeCompare() {
+  cmpView.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+cmpPart.addEventListener('change', () => setComparePart(cmpPart.value));
+$id('cmpSync').addEventListener('change', e => {
+  CMP.sync = e.target.checked;
+  if (CMP.sync && CMP.panes[0]) paneApply(CMP.panes[0]);
+});
+$id('cmpGo').addEventListener('click', openCompare);
+$id('cmpClear').addEventListener('click', () => { CMP.ids = []; updateCompareUI(); });
+$id('cmpClose').addEventListener('click', closeCompare);
+cmpView.addEventListener('click', e => { if (e.target === cmpView) closeCompare(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && cmpView.classList.contains('open')) { closeCompare(); e.preventDefault(); }
+});
+window.addEventListener('resize', () => { if (cmpView.classList.contains('open')) CMP.panes.forEach(P => paneApply(P, true)); });
 
 // ── 資料載入 ──────────────────────────────────────────────────────────
 
