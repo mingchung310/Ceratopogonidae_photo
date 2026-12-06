@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>翅斑檢索｜庫蠓標本影像：臺灣大學昆蟲學系寄生蟲實驗室</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
+  <link rel="stylesheet" href="style.css?v=20261207-3">
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────── -->
+<header>
+  <div class="header-inner">
+    <a class="site-title" href="index.html"><span class="site-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M12 7.5c1.4 0 2.2 1.3 2.2 3.2 0 2.6-1 6.3-2.2 6.3s-2.2-3.7-2.2-6.3c0-1.9.8-3.2 2.2-3.2z"/><circle cx="12" cy="5.6" r="1.4"/><path d="M10.2 9.6C7.6 7.4 4.6 7 3.6 8.2c-1 1.3 1.6 3.4 6.2 3.2M13.8 9.6c2.6-2.2 5.6-2.6 6.6-1.4 1 1.3-1.6 3.4-6.2 3.2M10 13.2l-2.6 2.6M14 13.2l2.6 2.6M11.3 4.4 10 2.6M12.7 4.4 14 2.6"/></svg></span>庫蠓標本影像</a>
+    <nav class="tab-nav">
+      <a class="tab-btn" href="index.html">認識庫蠓</a>
+      <a class="tab-btn" href="specimens.html">標本影像</a>
+      <a class="tab-btn active" href="key.html">翅斑檢索</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page active" id="page-key">
+  <div class="spec-hero">
+    <div class="spec-hero-inner">
+      <div>
+        <h1>翅斑檢索</h1>
+        <p class="spec-hero-sub">Wing-pattern Picture Key · 看翅膀斑紋，一步步縮小範圍</p>
+      </div>
+      <div class="spec-stats">
+        <div class="spec-stat"><b id="wkLeft">–</b><span>符合的種</span></div>
+        <div class="spec-stat"><b id="wkTotal">–</b><span>收錄的種</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="wk-wrap">
+    <section class="wk-intro">
+      <div class="wk-diagram" id="wkDiagram" aria-label="庫蠓翅膀示意圖"></div>
+      <div class="wk-howto">
+        <p class="sp-kicker">HOW TO USE · 使用方式</p>
+        <p>每一題點選你在翅膀上看到的樣子，右邊會只留下符合的種。看不清楚的題目直接跳過；選錯了再點一次就能取消。
+           滑過題目時，上面的位置圖會標出要看的地方。</p>
+        <p class="wk-src">目前收錄 <b id="wkTotal2"></b> 種臺灣常見庫蠓。特徵依本實驗室特徵矩陣整理（參考 Lien 1997, 1998；Wirth &amp; Hubert 1989；虞以新 2006）。
+           例圖取自本站標本照片；位置圖只標示大致範圍。</p>
+        <button type="button" id="wkReset" class="copy-link">↺ 全部重來</button>
+      </div>
+    </section>
+    <div class="wk-main">
+      <section class="wk-questions" id="wkQuestions"></section>
+      <aside class="wk-results" id="wkResults">
+        <p class="filter-title">符合的種 <b id="wkLeft2"></b></p>
+        <div id="wkList"></div>
+      </aside>
+    </div>
+  </div>
+  <a class="wk-mbar" id="wkMbar" href="#wkResults">還剩 <b id="wkLeft3"></b> 種 ↓</a>
+</div>
+
+<!-- ── Footer ──────────────────────────────────────────────────────── -->
+<footer>
+  庫蠓標本影像 © 臺灣大學昆蟲學系寄生蟲實驗室 · 持續收錄中
+  <div class="foot-meta">
+    <span id="foot-updated-wrap" hidden>最後更新：<b id="foot-updated"></b></span>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="lastupdated.js"></script>
+<script src="lib/wing-key.js"></script>
+<script>
+'use strict';
+const $id = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const K = window.WING_KEY;
+
+// ── 從 data.js 找每個種的翅膀照片（例圖、結果圖都用本站的標本照片）──
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQ) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; } else cur += ch; }
+    else if (ch === '"') inQ = true;
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n') { row.push(cur); cur = ''; rows.push(row); row = []; }
+    else if (ch !== '\r') cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  const h = rows[0].map(x => x.trim());
+  return rows.slice(1).map(r => Object.fromEntries(h.map((k, i) => [k, (r[i] || '').trim()])));
+}
+const ED = window.EMBEDDED_DATA || {};
+const MANIFEST = ED.manifest || {};
+const ROWS = ED.csv ? parseCSV(ED.csv.replace(/^﻿/, '')) : [];
+const thumbOf = src => /^images\//.test(src) ? src.replace(/^images\//, 'thumbs/').replace(/\.[^./]+$/, '.jpg') : src;
+function setThumb(img, src) {
+  const t = thumbOf(src);
+  if (t !== src) img.onerror = () => { img.onerror = null; img.src = src; };
+  img.src = t;
+}
+// 每個種：資料表裡的寫法（給標本頁連結用）、標本數、翅膀照片
+const SP = new Map();
+K.species.forEach(s => {
+  const rows = ROWS.filter(r => (r['Genus'] || '').trim() === s.genus &&
+    (r['Species'] || '').replace(/\?/g, '').trim() === s.id);
+  const wings = [];
+  rows.forEach(r => {
+    const id = (r['Cd'] || '') + (r['No.'] || '');
+    (MANIFEST[id] || []).forEach(src => { if (/wing|[_\s.]win[_\s.]/i.test('_' + decodeURIComponent(src.split('/').pop()).replace(/\.[^.]+$/, '') + '_')) wings.push(src); });
+  });
+  const dataKey = rows.length ? `${s.genus} ${(rows[0]['Species'] || '').trim()}` : '';
+  SP.set(s.id, { ...s, n: rows.length, wings, dataKey });
+});
+
+// ── 翅膀位置圖：以本站嗜牛庫蠓 Cer48 的翅膀照片為底，標出各題要看的大致位置 ──
+const REGIONS = {
+  r1:   { x: 385, y: 180, rx: 48, ry: 30, t: '第1前緣淡斑' },
+  r2:   { x: 460, y: 112, rx: 62, ry: 26, t: '第2徑室' },
+  tip:  { x: 690, y: 92,  rx: 72, ry: 36, t: '翅端（第5徑室）' },
+  m1:   { x: 690, y: 232, rx: 115, ry: 26, t: 'M1 室' },
+  m2:   { x: 640, y: 322, rx: 105, ry: 28, t: 'M2 室' },
+  m4:   { x: 450, y: 358, rx: 58, ry: 24, t: 'M4 室' },
+  base: { x: 245, y: 282, rx: 92, ry: 48, t: '翅基／臀室' },
+};
+$id('wkDiagram').innerHTML = `<svg viewBox="0 0 900 481" role="img">
+  <image href="images/Cer48/0.Cer48 Wings.png" x="0" y="0" width="900" height="481"/>
+  ${Object.entries(REGIONS).map(([k, r]) => `<g class="wk-reg" data-r="${k}"><ellipse cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}"/><text x="${r.x}" y="${r.y + 6}">${r.t}</text></g>`).join('')}
+  <text class="wk-lbl" x="20" y="465">翅基</text><text class="wk-lbl" x="880" y="465" text-anchor="end">翅端 · 底圖：嗜牛庫蠓 Cer48</text>
+</svg>`;
+function hiRegion(r) {
+  document.querySelectorAll('.wk-reg').forEach(g => g.classList.toggle('on', g.dataset.r === r));
+}
+
+// ── 題目與結果 ──
+const PICK = {};     // 題目 id → 選的選項序號
+function alive() {
+  return K.species.map(s => s.id).filter(id => K.chars.every(c => {
+    if (PICK[c.id] == null) return true;
+    const known = c.options.some(o => o.sp.includes(id));
+    return !known || c.options[PICK[c.id]].sp.includes(id);   // 沒有這題資料的種不排除
+  }));
+}
+
+function renderQuestions() {
+  const box = $id('wkQuestions');
+  box.innerHTML = '';
+  K.chars.forEach((c, qi) => {
+    const q = document.createElement('div');
+    q.className = 'wk-q' + (c.extra ? ' wk-extra' : '');
+    q.innerHTML = `<div class="wk-qhead"><span class="wk-no">${String(qi + 1).padStart(2, '0')}</span>
+      <div><h3>${esc(c.title)}</h3><p>${esc(c.hint)}</p></div></div><div class="wk-opts"></div>`;
+    c.options.forEach((o, oi) => {
+      const ex = o.sp.map(id => SP.get(id)).find(s => s.wings.length);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'wk-opt';
+      b.innerHTML = `<span class="wk-ex">${ex ? '<img alt="" loading="lazy">' : '<i>無例圖</i>'}</span>
+        <span class="wk-otxt"><b>${esc(o.label)}</b><small>${ex ? `例：${esc(ex.zh)}` : ''}</small><em class="wk-cnt"></em></span>`;
+      if (ex) setThumb(b.querySelector('img'), ex.wings[0]);
+      b.addEventListener('click', () => { PICK[c.id] = PICK[c.id] === oi ? null : oi; update(); });
+      b.dataset.q = c.id; b.dataset.o = oi;
+      q.querySelector('.wk-opts').appendChild(b);
+    });
+    q.addEventListener('mouseenter', () => hiRegion(c.region));
+    q.addEventListener('mouseleave', () => hiRegion(''));
+    q.addEventListener('focusin', () => hiRegion(c.region));
+    box.appendChild(q);
+  });
+}
+
+function update() {
+  const left = alive();
+  // 每個選項：選了之後還剩幾種
+  document.querySelectorAll('.wk-opt').forEach(b => {
+    const c = K.chars.find(x => x.id === b.dataset.q), oi = +b.dataset.o;
+    const saved = PICK[c.id]; PICK[c.id] = oi;
+    const n = alive().length; PICK[c.id] = saved;
+    b.classList.toggle('on', saved === oi);
+    b.classList.toggle('dead', saved !== oi && n === 0);
+    b.querySelector('.wk-cnt').textContent = `${n} 種`;
+  });
+  document.querySelectorAll('.wk-q').forEach((q, i) => q.classList.toggle('done', PICK[K.chars[i].id] != null));
+  ['wkLeft', 'wkLeft2', 'wkLeft3'].forEach(id => { $id(id).textContent = left.length; });
+
+  const list = $id('wkList');
+  list.innerHTML = '';
+  const order = [...left, ...K.species.map(s => s.id).filter(id => !left.includes(id))];
+  order.forEach(id => {
+    const s = SP.get(id), ok = left.includes(id);
+    const a = document.createElement(s.dataKey ? 'a' : 'div');
+    a.className = 'wk-sp' + (ok ? '' : ' out');
+    if (s.dataKey) a.href = 'specimens.html#sp=' + encodeURIComponent(s.dataKey);
+    const n = K.notes[id] || {};
+    a.innerHTML = `<span class="wk-spimg">${s.wings.length ? '<img alt="" loading="lazy">' : '🦟'}</span>
+      <span class="wk-sptxt"><b>${esc(s.zh)}</b><i>${esc(s.genus)} (${esc(s.subgenus)}) ${esc(s.id)}</i>
+      <small>${s.n ? `本站 ${s.n} 隻標本 →` : '本站尚無標本照片'}</small></span>`;
+    if (s.wings.length) setThumb(a.querySelector('img'), s.wings[0]);
+    if (ok && left.length <= 3) {
+      a.insertAdjacentHTML('beforeend', `<span class="wk-desc">${Object.entries(n).map(([k, v]) => `<span><em>${esc(k)}</em>${esc(v)}</span>`).join('')}</span>`);
+    }
+    list.appendChild(a);
+  });
+  $id('wkMbar').classList.toggle('show', Object.values(PICK).some(v => v != null));
+}
+
+$id('wkTotal').textContent = $id('wkTotal2').textContent = K.species.length;
+$id('wkReset').addEventListener('click', () => { Object.keys(PICK).forEach(k => delete PICK[k]); update(); });
+renderQuestions();
+update();
+
+if (window.LAST_UPDATED) {
+  $id('foot-updated').textContent = window.LAST_UPDATED;
+  $id('foot-updated-wrap').hidden = false;
+}
+</script>
+<script>
+// 游標聚光：背景網格在滑鼠附近亮起（手機與「減少動態效果」時不啟用）
+(function () {
+  if (!matchMedia('(hover: hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const g = document.createElement('div');
+  g.className = 'grid-glow'; g.setAttribute('aria-hidden', 'true');
+  document.body.prepend(g);
+  let x = 0, y = 0, queued = false;
+  addEventListener('mousemove', e => {
+    x = e.clientX; y = e.clientY;
+    if (queued) return; queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      g.style.setProperty('--mx', x + 'px'); g.style.setProperty('--my', y + 'px');
+      g.classList.add('on');
+    });
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => g.classList.remove('on'));
+})();
+</script>
+</body>
+</html>
