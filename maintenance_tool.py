@@ -26,6 +26,8 @@ def _run(cmd, **kw):
 
 BASE         = pathlib.Path(__file__).parent
 IMG_DIR      = BASE / "images"
+THUMB_DIR    = BASE / "thumbs"
+THUMB_MAX    = 480          # 縮圖長邊（像素）
 BUILD_PS     = BASE / "build.ps1"
 MAX_BYTES    = 200 * 1024
 IMG_EXTS     = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"}
@@ -69,6 +71,53 @@ def rebuild_manifest():
     return len(manifest)
 
 
+def sync_thumbnails(log=None) -> tuple[int, int]:
+    """
+    讓 thumbs/ 與 images/ 一一對應：images/<標本>/<檔名>.png → thumbs/<標本>/<檔名>.jpg。
+    網頁列表與看圖視窗的縮圖列只載入這些小圖（約 20–40 KB），點開才看原圖。
+
+    - 缺少或比原圖舊的縮圖 → 重新產生
+    - 原圖已刪除（或資料夾大小寫改過）的縮圖 → 刪除
+    回傳 (新增或更新數, 刪除數)。
+    """
+    exts = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+    wanted = {}   # 縮圖相對路徑（區分大小寫）→ 原圖
+    if IMG_DIR.exists():
+        for folder in IMG_DIR.iterdir():
+            if not folder.is_dir():
+                continue
+            for p in folder.iterdir():
+                if p.is_file() and p.suffix.lower() in exts:
+                    wanted[f"{folder.name}/{p.stem}.jpg"] = p
+
+    removed = 0
+    if THUMB_DIR.exists():
+        for t in list(THUMB_DIR.rglob("*")):
+            if t.is_file() and t.relative_to(THUMB_DIR).as_posix() not in wanted:
+                t.unlink()
+                removed += 1
+        for d in sorted(THUMB_DIR.iterdir(), reverse=True):
+            if d.is_dir() and not any(d.iterdir()):
+                d.rmdir()
+
+    made = 0
+    for rel, src in sorted(wanted.items()):
+        dst = THUMB_DIR / rel
+        if dst.exists() and dst.stat().st_mtime >= src.stat().st_mtime:
+            continue
+        try:
+            with Image.open(src) as im:
+                im = im.convert("RGB")
+                im.thumbnail((THUMB_MAX, THUMB_MAX), Image.LANCZOS)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                im.save(dst, "JPEG", quality=80, optimize=True, progressive=True)
+            made += 1
+        except Exception as e:
+            if log:
+                log(f"  [略過縮圖] {src.relative_to(BASE).as_posix()}：{e}")
+    return made, removed
+
+
 def fix_case_mismatches() -> list[str]:
     """
     修正 git 索引裡 images/ 路徑的大小寫，
@@ -85,14 +134,14 @@ def fix_case_mismatches() -> list[str]:
     """
     tracked = _run(
         ["git", "-c", "core.quotepath=false", "ls-files", "--",
-         "images"],
+         "images", "thumbs"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         cwd=str(BASE)
     ).stdout.splitlines()
 
     # 建立「小寫路徑 → 磁碟上實際大小寫路徑」對照表
     disk_by_lower = {}
-    for root_name in ("images",):
+    for root_name in ("images", "thumbs"):
         root = BASE / root_name
         if not root.exists():
             continue
@@ -563,6 +612,8 @@ class App(tk.Tk):
         if total_ok > 0:
             n = rebuild_manifest()
             self._log(f"\n  manifest.json 已更新（{n} 個資料夾）")
+            made, _ = sync_thumbnails(self._log)
+            self._log(f"  網頁縮圖已更新（新增 {made} 張）")
             self._log("✓ 完成，可前往步驟 3 同步到 GitHub")
             self._idle("✓ 壓縮完成")
         else:
@@ -598,6 +649,10 @@ class App(tk.Tk):
                 n = rebuild_manifest()
                 self._log(f"  manifest.json 已更新（{n} 個資料夾）")
 
+            self._log("  產生／更新網頁縮圖（thumbs/）…")
+            made, removed = sync_thumbnails(self._log)
+            self._log(f"  縮圖：新增或更新 {made} 張、移除 {removed} 張")
+
             # ── 1.5 檢查大小寫（Windows 不分大小寫，GitHub Pages 會分）──
             self._log("  檢查 images/ 路徑大小寫是否與 git 記錄一致…")
             case_fixed = fix_case_mismatches()
@@ -611,8 +666,8 @@ class App(tk.Tk):
             # ── 2. 暫存所有變更（50%）──────────────────────────────────
             self._set_progress(2, TOTAL, "2/4 暫存變更…")
             self._stamp_lastupdated()
-            self._log("  暫存 images/ image_for_web/ 網頁 HTML manifest.json data.js lastupdated.js …")
-            self._git("add", "-A", "images/", "image_for_web/", "*.html",
+            self._log("  暫存 images/ thumbs/ image_for_web/ 網頁 HTML manifest.json data.js lastupdated.js …")
+            self._git("add", "-A", "images/", "thumbs/", "image_for_web/", "*.html",
                       "manifest.json", "data.js", "lastupdated.js")
 
             # 顯示已暫存清單（方便診斷）

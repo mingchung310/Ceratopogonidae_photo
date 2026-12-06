@@ -68,10 +68,31 @@
 <div class="modal-overlay" id="viewer">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
     <div class="modal-header">
-      <h2 id="viewerTitle"></h2>
-      <button type="button" class="modal-close" id="viewerClose" title="關閉">×</button>
+      <div class="viewer-titles">
+        <h2 id="viewerTitle"></h2>
+        <p class="modal-sci" id="viewerSci"></p>
+      </div>
+      <div class="viewer-nav">
+        <button type="button" class="nav-btn" id="specPrev" title="上一隻標本（↑）">‹ 上一隻</button>
+        <span class="spec-pos" id="specPos"></span>
+        <button type="button" class="nav-btn" id="specNext" title="下一隻標本（↓）">下一隻 ›</button>
+      </div>
+      <button type="button" class="modal-close" id="viewerClose" title="關閉（Esc）">×</button>
     </div>
-    <div id="viewerBody"></div>
+    <div class="viewer-stage" id="stage">
+      <img id="stageImg" alt="" draggable="false">
+      <div class="stage-empty" id="stageEmpty" hidden>🦟<span>這隻標本還沒有照片</span></div>
+      <button type="button" class="stage-arrow prev" id="photoPrev" title="上一張照片（←）">‹</button>
+      <button type="button" class="stage-arrow next" id="photoNext" title="下一張照片（→）">›</button>
+      <div class="stage-bar" id="stageBar">
+        <span class="stage-count" id="photoCount"></span>
+        <button type="button" id="zoomOut" title="縮小（-）">－</button>
+        <button type="button" id="zoomReset" title="還原（0）">100%</button>
+        <button type="button" id="zoomIn" title="放大（+）">＋</button>
+      </div>
+    </div>
+    <div class="modal-thumbs" id="viewerThumbs"></div>
+    <div class="modal-body" id="viewerInfo"></div>
   </div>
 </div>
 
@@ -183,6 +204,17 @@ function getImages(d) {
   return [];
 }
 
+// 小縮圖：images/<標本>/<檔名>.png → thumbs/<標本>/<檔名>.jpg（維護工具自動產生）。
+// 列表與縮圖列只載入小縮圖；若縮圖還沒產生（或載入失敗），自動改用原圖。
+function thumbOf(src) {
+  return /^images\//.test(src) ? src.replace(/^images\//, 'thumbs/').replace(/\.[^./]+$/, '.jpg') : src;
+}
+function setThumbSrc(img, src) {
+  const t = thumbOf(src);
+  if (t !== src) img.onerror = () => { img.onerror = null; img.src = src; };
+  img.src = t;
+}
+
 // values 可為字串，或 {value, label}（顯示文字與實際值不同時用）
 function fillSelect(el, values, placeholder, keep) {
   const map = new Map();   // value -> 顯示文字
@@ -250,13 +282,13 @@ function renderGrid() {
     return;
   }
 
-  filtered.forEach(d => {
+  filtered.forEach((d, i) => {
     const imgs = getImages(d);
     const card = document.createElement('div');
     card.className = 'card';
     card.innerHTML = `
       <div class="card-img">
-        ${imgs[0] ? `<img src="${imgs[0]}" alt="${d.name}" loading="lazy">` : d.emoji || '📦'}
+        ${imgs[0] ? `<img alt="${d.name}" loading="lazy">` : d.emoji || '📦'}
       </div>
       <div class="card-body">
         <div class="card-name">${d.name}</div>
@@ -267,47 +299,264 @@ function renderGrid() {
           <span class="card-date">${d.date || ''}</span>
         </div>
       </div>`;
-    card.addEventListener('click', () => openViewer(d));
+    if (imgs[0]) setThumbSrc(card.querySelector('.card-img img'), imgs[0]);
+    card.addEventListener('click', () => openViewer(filtered, i));
     grid.appendChild(card);
   });
 }
 
 // ── 看圖視窗：一次只開一個 ──────────────────────────────────────────
-const viewer      = document.getElementById('viewer');
-const viewerTitle = document.getElementById('viewerTitle');
-const viewerBody  = document.getElementById('viewerBody');
+//    主圖可用滾輪／雙指縮放、拖曳移動、雙擊（雙點）放大或還原；
+//    ← → 換照片，↑ ↓ 換標本（依目前篩選結果的順序），Esc 關閉。
+const $id         = id => document.getElementById(id);
+const viewer      = $id('viewer');
+const viewerTitle = $id('viewerTitle');
+const viewerSci   = $id('viewerSci');
+const viewerInfo  = $id('viewerInfo');
+const viewerThumbs= $id('viewerThumbs');
+const stage       = $id('stage');
+const stageImg    = $id('stageImg');
+const stageEmpty  = $id('stageEmpty');
+const stageBar    = $id('stageBar');
+const photoCount  = $id('photoCount');
+const photoPrev   = $id('photoPrev');
+const photoNext   = $id('photoNext');
+const specPrev    = $id('specPrev');
+const specNext    = $id('specNext');
+const specPos     = $id('specPos');
+const zoomLabel   = $id('zoomReset');
 const INFO_FIELDS = ['採集地', '採集者', 'GPS', '寄主', '性別', '鑑定者'];
 
-function openViewer(d) {
-  const images = getImages(d);
-  let html = images.length
-    ? `<div class="modal-img"><img src="${images[0]}" alt="${d.name}"></div>`
-    : `<div class="modal-img">${d.emoji}</div>`;
-  if (images.length > 1) {
-    html += `<div class="modal-thumbs">${images.map((s, i) =>
-      `<img src="${s}" class="thumb${i === 0 ? ' active' : ''}" alt="">`).join('')}</div>`;
+const VIEW = { list: [], idx: 0, images: [], photo: 0 };
+
+function openViewer(list, idx) {
+  VIEW.list = list;
+  showSpecimen(idx);
+  viewer.classList.add('open');
+  document.body.style.overflow = 'hidden';   // 開著視窗時背景不捲動
+}
+
+function closeViewer() {
+  viewer.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function stepSpecimen(delta) {
+  const i = VIEW.idx + delta;
+  if (i >= 0 && i < VIEW.list.length) showSpecimen(i);
+}
+
+function showSpecimen(idx) {
+  const d = VIEW.list[idx];
+  VIEW.idx    = idx;
+  VIEW.images = getImages(d);
+
+  viewerTitle.textContent = d.name;
+  viewerSci.textContent   = d.sciName || '';
+  specPos.textContent     = `${idx + 1} / ${VIEW.list.length}`;
+  specPrev.disabled = idx === 0;
+  specNext.disabled = idx === VIEW.list.length - 1;
+
+  // 縮圖列（用小縮圖）
+  viewerThumbs.innerHTML = '';
+  viewerThumbs.hidden = VIEW.images.length <= 1;
+  if (VIEW.images.length > 1) {
+    VIEW.images.forEach((src, i) => {
+      const t = document.createElement('img');
+      t.className = 'thumb';
+      t.alt = '';
+      t.loading = 'lazy';
+      setThumbSrc(t, src);
+      t.addEventListener('click', () => showPhoto(i));
+      viewerThumbs.appendChild(t);
+    });
   }
+
+  // 右側（手機為下方）標本資料
   const tags = [d.category, d._sex, d.date].filter(Boolean)
     .map(t => `<span class="tag">${t}</span>`).join('');
   const info = INFO_FIELDS.filter(k => d[k])
     .map(k => `<div class="modal-section"><h4>${k}</h4><p>${d[k]}</p></div>`).join('');
-  html += `<div class="modal-body"><p class="modal-sci">${d.sciName || ''}</p><div class="modal-tags">${tags}</div>${info}</div>`;
-
-  viewerTitle.textContent = d.name;
-  viewerBody.innerHTML = html;
-  const main = viewerBody.querySelector('.modal-img img');
-  viewerBody.querySelectorAll('.thumb').forEach(t => t.addEventListener('click', () => {
-    main.src = t.getAttribute('src');
-    viewerBody.querySelectorAll('.thumb').forEach(x => x.classList.toggle('active', x === t));
-  }));
-  viewer.classList.add('open');
+  const help = `<div class="viewer-help">
+      <div class="help-keys">鍵盤：<kbd>←</kbd> <kbd>→</kbd> 換照片　<kbd>↑</kbd> <kbd>↓</kbd> 換標本<br>
+      滑鼠：滾輪縮放、拖曳移動、雙擊放大／還原<br><kbd>Esc</kbd> 關閉</div>
+      <div class="help-touch">雙指縮放、拖曳移動、點兩下放大／還原<br>左右滑動換照片</div>
+    </div>`;
+  viewerInfo.innerHTML = `<div class="modal-tags">${tags}</div>${info}${help}`;
+  viewerInfo.scrollTop = 0;
   viewer.querySelector('.modal').scrollTop = 0;
+
+  showPhoto(0);
 }
 
-function closeViewer() { viewer.classList.remove('open'); }
-document.getElementById('viewerClose').addEventListener('click', closeViewer);
+function showPhoto(i) {
+  const n = VIEW.images.length;
+  const has = n > 0;
+  stageImg.hidden   = !has;
+  stageEmpty.hidden = has;
+  stageBar.hidden   = !has;
+  photoPrev.hidden = photoNext.hidden = n <= 1;
+  stage.classList.toggle('empty', !has);
+  if (!has) { resetZoom(); return; }
+
+  i = (i + n) % n;                       // 第一張往前 → 最後一張
+  VIEW.photo = i;
+  photoCount.textContent = `${i + 1} / ${n}`;
+
+  stage.classList.add('loading');
+  stageImg.onload = stageImg.onerror = () => stage.classList.remove('loading');
+  stageImg.src = VIEW.images[i];
+  stageImg.alt = VIEW.list[VIEW.idx].name;
+  resetZoom();
+
+  viewerThumbs.querySelectorAll('.thumb').forEach((t, k) => {
+    t.classList.toggle('active', k === i);
+    if (k === i) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+
+  if (n > 1) new Image().src = VIEW.images[(i + 1) % n];   // 預先載入下一張
+}
+
+// ── 縮放與拖曳 ──
+const Z = { s: 1, x: 0, y: 0 };
+const ZMAX = 8;
+
+// 圖片在主圖區內實際顯示的範圍（object-fit: contain 會留邊）
+function contentBox() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const nw = stageImg.naturalWidth || w, nh = stageImg.naturalHeight || h;
+  const r = Math.min(w / nw, h / nh);
+  const cw = nw * r, ch = nh * r;
+  return { w, h, ox: (w - cw) / 2, oy: (h - ch) / 2, cw, ch };
+}
+
+function clampAxis(pos, view, off, size, s) {
+  if (size * s <= view) return view / 2 - (off + size / 2) * s;   // 比畫面小：置中
+  return Math.min(-off * s, Math.max(view - (off + size) * s, pos));
+}
+
+function applyZoom() {
+  if (Z.s <= 1) { Z.s = 1; Z.x = 0; Z.y = 0; }
+  else {
+    const b = contentBox();
+    Z.x = clampAxis(Z.x, b.w, b.ox, b.cw, Z.s);
+    Z.y = clampAxis(Z.y, b.h, b.oy, b.ch, Z.s);
+  }
+  stageImg.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${Z.s})`;
+  zoomLabel.textContent = `${Math.round(Z.s * 100)}%`;
+  stage.classList.toggle('zoomed', Z.s > 1);
+}
+
+function zoomAt(px, py, factor) {
+  const s2 = Math.min(ZMAX, Math.max(1, Z.s * factor));
+  const k = s2 / Z.s;
+  Z.x = px - (px - Z.x) * k;
+  Z.y = py - (py - Z.y) * k;
+  Z.s = s2;
+  applyZoom();
+}
+function zoomCenter(factor) { zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, factor); }
+function resetZoom() { Z.s = 1; Z.x = 0; Z.y = 0; applyZoom(); }
+
+function stagePoint(e) {
+  const r = stage.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+stage.addEventListener('wheel', e => {
+  if (stageImg.hidden) return;
+  e.preventDefault();
+  const p = stagePoint(e);
+  zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
+
+// 滑鼠與觸控共用：單指／滑鼠拖曳、雙指縮放、點兩下切換放大、未放大時左右滑換照片
+const pointers = new Map();
+let drag = null, pinch = null, lastTap = { t: 0, x: 0, y: 0 };
+
+stage.addEventListener('pointerdown', e => {
+  if (stageImg.hidden || e.target.closest('button, .stage-bar')) return;
+  stage.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, stagePoint(e));
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: Z.s };
+    drag = null;
+  } else if (pointers.size === 1) {
+    drag = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false };
+  }
+});
+
+stage.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, stagePoint(e));
+  if (pinch && pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, (pinch.s * d / pinch.d) / Z.s);
+  } else if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+    if (Z.s > 1) {
+      Z.x = drag.zx + dx; Z.y = drag.zy + dy;
+      applyZoom();
+      stage.classList.add('dragging');
+    }
+  }
+});
+
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
+  if (!drag || pointers.size) return;
+
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  stage.classList.remove('dragging');
+  if (!drag.moved) {
+    // 點兩下：放大 2.5 倍／還原
+    const p = stagePoint(e), now = Date.now();
+    if (now - lastTap.t < 350 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 30) {
+      if (Z.s > 1) resetZoom(); else zoomAt(p.x, p.y, 2.5);
+      lastTap.t = 0;
+    } else {
+      lastTap = { t: now, x: p.x, y: p.y };
+    }
+  } else if (Z.s === 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    showPhoto(VIEW.photo + (dx < 0 ? 1 : -1));   // 左右滑動換照片
+  }
+  drag = null;
+}
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+window.addEventListener('resize', () => { if (viewer.classList.contains('open')) applyZoom(); });
+
+// ── 按鈕與鍵盤 ──
+photoPrev.addEventListener('click', () => showPhoto(VIEW.photo - 1));
+photoNext.addEventListener('click', () => showPhoto(VIEW.photo + 1));
+specPrev.addEventListener('click', () => stepSpecimen(-1));
+specNext.addEventListener('click', () => stepSpecimen(1));
+$id('zoomIn').addEventListener('click', () => zoomCenter(1.5));
+$id('zoomOut').addEventListener('click', () => zoomCenter(1 / 1.5));
+$id('zoomReset').addEventListener('click', resetZoom);
+$id('viewerClose').addEventListener('click', closeViewer);
 viewer.addEventListener('click', e => { if (e.target === viewer) closeViewer(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+
+document.addEventListener('keydown', e => {
+  if (!viewer.classList.contains('open')) return;
+  switch (e.key) {
+    case 'Escape':     closeViewer(); break;
+    case 'ArrowLeft':  showPhoto(VIEW.photo - 1); break;
+    case 'ArrowRight': showPhoto(VIEW.photo + 1); break;
+    case 'ArrowUp':    stepSpecimen(-1); break;
+    case 'ArrowDown':  stepSpecimen(1); break;
+    case '+': case '=': zoomCenter(1.5); break;
+    case '-': case '_': zoomCenter(1 / 1.5); break;
+    case '0':          resetZoom(); break;
+    default: return;
+  }
+  e.preventDefault();
+});
 
 const FILTERS = [categoryFilter, speciesFilter, genderFilter];
 searchInput.addEventListener('input', renderGrid);
