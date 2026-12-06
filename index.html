@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261207-4">
+  <link rel="stylesheet" href="style.css?v=20261207-5">
 </head>
 <body>
 
@@ -46,9 +46,33 @@
     </div>
   </div>
 
-  <div class="page-content">
+  <div class="read-progress" aria-hidden="true"><i></i></div>
 
-    <div class="section">
+  <div class="page-content intro-page">
+
+    <!-- 本頁目錄：寬螢幕固定在左側，窄螢幕是一排可左右滑的按鈕 -->
+    <nav class="intro-toc" aria-label="本頁目錄">
+      <span class="toc-title">// 本頁目錄</span>
+      <a href="#sec-about">什麼是庫蠓</a>
+      <a href="#sec-life" class="toc-sub">生活史</a>
+      <a href="#sec-habitat" class="toc-sub">幼蟲棲息地</a>
+      <a href="#sec-disease" class="toc-sub">台灣疾病紀錄</a>
+      <a href="#sec-compare">庫蠓與小黑蚊</a>
+      <a href="#sec-size" class="toc-sub">體型比較</a>
+      <a href="#sec-explore">逛逛標本</a>
+      <a href="#sec-refs">參考文獻</a>
+      <a href="#sec-cite">引用本站</a>
+    </nav>
+
+    <!-- 重點摘要：數字可在網頁編輯器直接改 -->
+    <div class="intro-facts">
+      <div class="fact"><p class="fact-num">6,000+</p><p class="fact-label">全球蠓科物種</p></div>
+      <div class="fact"><p class="fact-num">82+</p><p class="fact-label">臺灣曾記錄的庫蠓種數</p></div>
+      <div class="fact"><p class="fact-num">0–3,000 m</p><p class="fact-label">從海濱到高山都有分布</p></div>
+      <div class="fact"><p class="fact-num">16</p><p class="fact-label">臺灣牛羊或庫蠓已檢出的蟲媒病毒</p></div>
+    </div>
+
+    <div class="section" id="sec-about">
       <h2 class="section-title">什麼是庫蠓？</h2>
       <p class="section-subtitle">About <em>Culicoides</em></p>
 
@@ -58,8 +82,40 @@
 
       <p>由於庫蠓分布涵蓋臺灣的中高海拔地區，並能依附野生動物維持族群，近年許多中高海拔山區的「小黑蚊叮咬事件」，很可能都是庫蠓造成（e.g. 林與楊，2015）。然而與鋏蠓屬僅少數種類吸食人血的狀況不同，多種庫蠓都有攻擊人類的現象。其體型小、多樣性高，目前大部分地區庫蠓的種類與出沒高峰季節都沒有資料可供參考，這也造成種類誤判以及連帶影響防控的效率。</p>
 
-      <div style="margin-top:2rem;display:flow-root">
-        <h3 style="font-size:1rem;color:var(--gold2);margin-bottom:0.5rem;padding-bottom:0.3rem;border-bottom:1px solid var(--border)">幼蟲棲息地</h3>
+      <div class="intro-sub" id="sec-life">
+        <h3 class="intro-h3">生活史</h3>
+        <p>庫蠓為完全變態昆蟲，一生經過卵、幼蟲、蛹、成蟲四個階段。除了成蟲之外，其餘階段都在潮濕的基質中度過。</p>
+        <div class="lifecycle">
+        <div class="lc-step">
+          <div class="lc-icon"><svg viewBox="0 0 80 60" aria-hidden="true"><path d="M14 40C22 26 54 20 66 27c5 3 2 8-4 9-14 3-34 7-45 6-4 0-5-1-3-2z"/><path d="M20 50c8-6 30-9 40-5" opacity=".45"/><path d="M24 17c8-5 26-6 34-2" opacity=".45"/></svg></div>
+          <h4>卵</h4>
+          <p class="lc-en">EGG</p>
+          <p>長橢圓形、略彎曲，產在潮濕基質表面，約 2–7 天孵化。</p>
+        </div>
+        <div class="lc-step">
+          <div class="lc-icon"><svg viewBox="0 0 80 60" aria-hidden="true"><path d="M8 38c8-12 16 10 26 0s18-14 26-4 10 2 12-2" stroke-width="3.2"/><path d="M8 38l-3 4M8 38l-4-1" /><circle cx="73" cy="31" r="2.6" fill="currentColor" stroke="none"/></svg></div>
+          <h4>幼蟲</h4>
+          <p class="lc-en">LARVA</p>
+          <p>細長無足，共 4 齡，在半水生基質中取食有機碎屑與微生物，需數週至數月，可越冬。</p>
+        </div>
+        <div class="lc-step">
+          <div class="lc-icon"><svg viewBox="0 0 80 60" aria-hidden="true"><path d="M36 15c13-2 21 9 18 20-3 10-12 14-16 22-2-6-5-11-9-16-6-9-3-24 7-26z"/><path d="M37 15l-3-8M43 15l3-8"/><path d="M38 33c4 1 8 0 11-2M37 40c3 1 6 0 9-2M36 47c2 1 4 0 6-1" opacity=".55"/></svg></div>
+          <h4>蛹</h4>
+          <p class="lc-en">PUPA</p>
+          <p>逗點狀，胸部有一對呼吸角，多在水面附近，約 2–3 天羽化。</p>
+        </div>
+        <div class="lc-step">
+          <div class="lc-icon"><svg viewBox="-4 -1 32 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><path d="M12 7.5c1.4 0 2.2 1.3 2.2 3.2 0 2.6-1 6.3-2.2 6.3s-2.2-3.7-2.2-6.3c0-1.9.8-3.2 2.2-3.2z"/><circle cx="12" cy="5.6" r="1.4"/><path d="M10.2 9.6C7.6 7.4 4.6 7 3.6 8.2c-1 1.3 1.6 3.4 6.2 3.2M13.8 9.6c2.6-2.2 5.6-2.6 6.6-1.4 1 1.3-1.6 3.4-6.2 3.2M10 13.2l-2.6 2.6M14 13.2l2.6 2.6M11.3 4.4 10 2.6M12.7 4.4 14 2.6"/></svg></div>
+          <h4>成蟲</h4>
+          <p class="lc-en">ADULT</p>
+          <p>體長約 1–3 mm，雌蟲需要吸血才能使卵成熟，壽命多為數週。</p>
+        </div>
+        </div>
+        <p class="note">各階段天數為一般文獻的概略值，會因種類與溫度而不同。</p>
+      </div>
+
+      <div class="intro-sub" id="sec-habitat" style="display:flow-root">
+        <h3 class="intro-h3">幼蟲棲息地</h3>
         <figure class="fig-float-right">
           <img src="image_for_web/larvaebreed.jpg" alt="山區溪流潮濕環境——蠓科幼蟲常見棲地" loading="lazy">
           <figcaption>山區溪流環境——潮濕、植被茂密、富含有機質，是蠓科幼蟲常見的半水生棲地</figcaption>
@@ -67,13 +123,50 @@
         <p>蠓科幼蟲棲息地多樣，總體上偏好潮濕且富含有機質的環境，但三個主要吸血的類群分別偏好不同的環境，其中庫蠓屬廣泛佔據半水生棲息地，包括牲畜糞便浸潤或富含基質的泥濘土壤 (e.g. <em>C. bolitinos, C. brevitarsis, C. chiopterus, C. dewulfi, C. imicola, C. insignis, C. obsoletus, C. pulicaris, C. pusillus, C. scoticus, C. sonorensis, C. stellifer, C. variipennis</em>)、積水或廢棄稻田 (<em>C. arakawae, C. debilipalpis, C. insignis, C. iriartei, C. kibunensis, C. leoni, C. nipponensis, C. oxystoma, C. pachymerus, C. peregrinus, C. pictimargo, C. punctatus, C. verbosus</em>)、泥炭苔蘚或腐爛的植物堆 (<em>C. impunctatus</em>)、或是樹洞 (<em>C. debilipalpis, C. paraensis, C. guttipenni</em>) 中 (Carrasquilla et al. 2010, Yanase et al. 2013, Purse et al. 2014, McDermott and Lysyk 2020, Songumpai et al. 2022)，亦有部分種類被發現棲息在沼澤或高鹽環境中 (e.g. <em>C. furens, C. hollensis, C. melleus, C. mohave</em>) (Mullen and Murphree 2019)。鋏蠓屬幼蟲多分布在淺水中的苔蘚或藻類，或是腐爛的木頭 (Mullen and Murphree 2019)，台灣近年好發的小黑蚊 (台灣鋏蠓 (<em>F. taiwana</em>)) 則多出現在長滿藍綠菌或是藻類的潮濕土壤上 (Liu et al. 2008)，過多的水量，如強降雨，可能破壞幼蟲棲息地，影響幼蟲發育及成長 (Chuang et al. 2000)。細蠓屬幼蟲則偏好乾旱地區的沙質或黏土質鹼性土壤，以及潮汐邊緣或沿海沼澤和海灘 (Mullen and Murphree 2019)，因此勒蠓的發生與危害多集中在這類環境中。有研究顯示透過沙漠泉水的引流可控制 <em>L. kerteszi</em> (Zhang et al. 2023)，亦說明乾旱地區中的潮濕環境對其幼蟲發育的重要性。</p>
       </div>
 
-      <div style="margin-top:1.2rem">
-        <h3 style="font-size:1rem;color:var(--gold2);margin-bottom:0.5rem;padding-bottom:0.3rem;border-bottom:1px solid var(--border)">台灣庫蠓疾病帶原相關研究</h3>
-        <p>台灣過往並沒有偵測到蠓科昆蟲攜帶之人類疾病。但在反芻動物的疾病中，根據曾 (2023) 的回顧，台灣在 1967 年首次記錄到蠓作為牛流行熱 (bovine ephemeral fever) 的潛在媒介，並在 2000 年後以一到兩年零星爆發，時至今日雖未發展成全島流行，但依然是台灣主要造成經濟損失的牛隻蟲媒疾病之一。在 1985 年及 1989 年的血清學調查中，在牛與羊的血血液樣本中偵測到中山病毒 (Chuzan virus)、赤羽病毒 (Akabane virus)、愛奴病毒 (Aino virus)、茨城病毒 (Ibaraki virus) 等蟲媒病毒的血清陽性反應。2003 年亦在屏東及金門的山羊群中分離到藍舌病 (Bluetongue) 病毒，並且發現 1989 年山羊血清以及 1993 年牛血清中即存在抗藍舌病病毒的血清反應 (曾，2023)。而近年簡 (2014) 與曾 (2023) 的檢測中，則仍然在南部牛場 (2012-2013) 從庫蠓身上再度偵測到牛流行熱 (簡，2014) 以及在中南部牛場 (2012-2022) 檢測到上述五種病毒以及藍舌病 2 型 (bluetongue virus serotype 2)、流行性出血熱病毒第四血清型和第七血清型 (Epizootic hemorrhagic disease virusserotype-4 和 Epizootic hemorrhagic disease virusserotype-7)、那卡尼病毒 (Nagri virus)、薩歐波登漢病毒 (Obodhiang virus)、皮聘病毒 (Peaton virus)、浦種病毒 (Puchong virus)、蘇佩里病毒 (Sathuperi)、圖瓦查里病毒 (Sathuvachari virus)、沙門達病毒 (Shamonda virus)、舒尼病毒 (Shuni virus) (曾，2023)。顯示這些疾病可能早已在台灣地區潛伏多年，傳入時間未明並無從防範。儘管這些目前已被記錄的蟲媒疾病都不是人畜共通傳播，除牛流行熱外尚未對台灣造成大規模的公衛或經濟損害，但其潛在風險仍不可忽視。而在禽類疾病中，雞白冠病則在李永基任職省家畜衛生試驗所所長期間 (1967 年 10 月至 1969 年 1 月) 證實荒川庫蠓對台灣本土雞住血原蟲的傳播能力 (李，年代不詳)。至今白冠病都仍是台灣禽類的重要疾病 (獸醫科技資訊網：<a href="https://vettech.nvri.gov.tw/view.php?theme=web_structure&amp;id=1753" target="_blank" rel="noopener">https://vettech.nvri.gov.tw/view.php?theme=web_structure&amp;id=1753</a>)。</p>
+      <div class="intro-sub" id="sec-disease">
+        <h3 class="intro-h3">台灣庫蠓疾病帶原相關研究</h3>
+        <p>台灣目前沒有偵測到蠓科昆蟲攜帶的人類疾病，但在牛、羊與家禽的疾病中已有多筆紀錄（曾，2023）。</p>
+        <ol class="timeline">
+          <li><b class="tl-year">1967</b>首次記錄蠓為牛流行熱（bovine ephemeral fever）的潛在媒介。</li>
+          <li><b class="tl-year">1967–1969</b>李永基證實荒川庫蠓能傳播雞住血原蟲（白冠病）。</li>
+          <li><b class="tl-year">1985・1989</b>血清學調查：牛、羊血液對中山、赤羽、愛奴、茨城病毒呈陽性。</li>
+          <li><b class="tl-year">2000 年後</b>牛流行熱每一到兩年零星爆發，仍是主要造成經濟損失的牛隻蟲媒疾病。</li>
+          <li><b class="tl-year">2003</b>在屏東及金門的山羊分離到藍舌病病毒；回溯發現 1989 年山羊與 1993 年牛血清已有抗體。</li>
+          <li><b class="tl-year">2012–2013</b>南部牛場的庫蠓身上檢出牛流行熱（簡，2014）。</li>
+          <li><b class="tl-year">2012–2022</b>中南部牛場的庫蠓檢出 16 種蟲媒病毒，包括藍舌病 2 型與流行性出血熱病毒（曾，2023）。</li>
+        </ol>
+        <h4 class="intro-h4">已記錄的病原</h4>
+        <div class="table-scroll">
+          <table class="compare-table virus-table">
+            <thead><tr><th>病原</th><th>英文名</th><th>臺灣紀錄</th></tr></thead>
+            <tbody>
+              <tr><td>牛流行熱病毒</td><td>Bovine ephemeral fever virus</td><td>1967 首次記錄；2012–2013、2012–2022 庫蠓檢出</td></tr>
+              <tr><td>中山病毒</td><td>Chuzan virus</td><td>1985・1989 血清陽性；2012–2022 庫蠓檢出</td></tr>
+              <tr><td>赤羽病毒</td><td>Akabane virus</td><td>1985・1989 血清陽性；2012–2022 庫蠓檢出</td></tr>
+              <tr><td>愛奴病毒</td><td>Aino virus</td><td>1985・1989 血清陽性；2012–2022 庫蠓檢出</td></tr>
+              <tr><td>茨城病毒</td><td>Ibaraki virus</td><td>1985・1989 血清陽性；2012–2022 庫蠓檢出</td></tr>
+              <tr><td>藍舌病病毒</td><td>Bluetongue virus（含第 2 型）</td><td>1989・1993 血清；2003 山羊分離；2012–2022 庫蠓檢出</td></tr>
+              <tr><td>流行性出血熱病毒 4 型、7 型</td><td>Epizootic hemorrhagic disease virus serotype 4, 7</td><td>2012–2022 庫蠓檢出</td></tr>
+              <tr><td>那卡尼病毒</td><td>Nagri virus</td><td>2012–2022 庫蠓檢出</td></tr>
+              <tr><td>薩歐波登漢病毒</td><td>Obodhiang virus</td><td>2012–2022 庫蠓檢出</td></tr>
+              <tr><td>皮聘病毒</td><td>Peaton virus</td><td>2012–2022 庫蠓檢出</td></tr>
+              <tr><td>浦種病毒</td><td>Puchong virus</td><td>2012–2022 庫蠓檢出</td></tr>
+              <tr><td>蘇佩里病毒</td><td>Sathuperi virus</td><td>2012–2022 庫蠓檢出</td></tr>
+              <tr><td>圖瓦查里病毒</td><td>Sathuvachari virus</td><td>2012–2022 庫蠓檢出</td></tr>
+              <tr><td>沙門達病毒</td><td>Shamonda virus</td><td>2012–2022 庫蠓檢出</td></tr>
+              <tr><td>舒尼病毒</td><td>Shuni virus</td><td>2012–2022 庫蠓檢出</td></tr>
+              <tr><td>雞住血原蟲（白冠病）</td><td><em>Leucocytozoon caulleryi</em></td><td>1967–1969 證實荒川庫蠓可傳播</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <details class="more-text">
+          <summary>展開完整文字</summary>
+          <p>台灣過往並沒有偵測到蠓科昆蟲攜帶之人類疾病。但在反芻動物的疾病中，根據曾 (2023) 的回顧，台灣在 1967 年首次記錄到蠓作為牛流行熱 (bovine ephemeral fever) 的潛在媒介，並在 2000 年後以一到兩年零星爆發，時至今日雖未發展成全島流行，但依然是台灣主要造成經濟損失的牛隻蟲媒疾病之一。在 1985 年及 1989 年的血清學調查中，在牛與羊的血血液樣本中偵測到中山病毒 (Chuzan virus)、赤羽病毒 (Akabane virus)、愛奴病毒 (Aino virus)、茨城病毒 (Ibaraki virus) 等蟲媒病毒的血清陽性反應。2003 年亦在屏東及金門的山羊群中分離到藍舌病 (Bluetongue) 病毒，並且發現 1989 年山羊血清以及 1993 年牛血清中即存在抗藍舌病病毒的血清反應 (曾，2023)。而近年簡 (2014) 與曾 (2023) 的檢測中，則仍然在南部牛場 (2012-2013) 從庫蠓身上再度偵測到牛流行熱 (簡，2014) 以及在中南部牛場 (2012-2022) 檢測到上述五種病毒以及藍舌病 2 型 (bluetongue virus serotype 2)、流行性出血熱病毒第四血清型和第七血清型 (Epizootic hemorrhagic disease virusserotype-4 和 Epizootic hemorrhagic disease virusserotype-7)、那卡尼病毒 (Nagri virus)、薩歐波登漢病毒 (Obodhiang virus)、皮聘病毒 (Peaton virus)、浦種病毒 (Puchong virus)、蘇佩里病毒 (Sathuperi)、圖瓦查里病毒 (Sathuvachari virus)、沙門達病毒 (Shamonda virus)、舒尼病毒 (Shuni virus) (曾，2023)。顯示這些疾病可能早已在台灣地區潛伏多年，傳入時間未明並無從防範。儘管這些目前已被記錄的蟲媒疾病都不是人畜共通傳播，除牛流行熱外尚未對台灣造成大規模的公衛或經濟損害，但其潛在風險仍不可忽視。而在禽類疾病中，雞白冠病則在李永基任職省家畜衛生試驗所所長期間 (1967 年 10 月至 1969 年 1 月) 證實荒川庫蠓對台灣本土雞住血原蟲的傳播能力 (李，年代不詳)。至今白冠病都仍是台灣禽類的重要疾病 (獸醫科技資訊網：<a href="https://vettech.nvri.gov.tw/view.php?theme=web_structure&amp;id=1753" target="_blank" rel="noopener">https://vettech.nvri.gov.tw/view.php?theme=web_structure&amp;id=1753</a>)。</p>
+        </details>
       </div>
     </div>
 
-    <div class="section">
+    <div class="section" id="sec-compare">
       <h2 class="section-title">庫蠓與小黑蚊的差異</h2>
       <p class="section-subtitle"><em>Culicoides</em> vs. 小黑蚊 <em>Forcipomyia</em></p>
       <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.25rem">
@@ -129,6 +222,87 @@
           </tbody>
         </table>
       </div>
+
+      <div class="intro-sub" id="sec-size">
+        <h3 class="intro-h3">體型比較</h3>
+        <p>庫蠓非常小，比一顆芝麻還短，一般紗窗很難擋住。下圖依實際長度等比例繪製（0–6 mm）。</p>
+        <ul class="size-rows">
+          <li style="--mm:3;--lo:1"><p class="sz-name">庫蠓 <em>Culicoides</em></p><div class="sz-track"><i></i></div><p class="sz-val">約 1–3 mm</p></li>
+          <li style="--mm:1.4"><p class="sz-name">小黑蚊（臺灣鋏蠓）</p><div class="sz-track"><i></i></div><p class="sz-val">約 1.4 mm</p></li>
+          <li style="--mm:3.2"><p class="sz-name">芝麻</p><div class="sz-track"><i></i></div><p class="sz-val">約 3 mm</p></li>
+          <li style="--mm:5"><p class="sz-name">白線斑蚊</p><div class="sz-track"><i></i></div><p class="sz-val">約 5 mm</p></li>
+        </ul>
+        <div class="sz-ruler" aria-hidden="true"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-explore">
+      <h2 class="section-title">逛逛標本</h2>
+      <p class="section-subtitle">Explore the Collection</p>
+      <div class="explore-cards">
+        <a class="explore-card" href="specimens.html">
+          <span class="ex-en">// SPECIMENS</span>
+          <h3>看標本影像</h3>
+          <p>每隻標本的翅膀、頭部、觸角等高解析照片，可放大檢視。</p>
+          <span class="ex-stat"><b data-live="specimens">–</b> 件標本 · <b data-live="species">–</b> 種</span>
+          <span class="ex-go" aria-hidden="true">→</span>
+        </a>
+        <a class="explore-card" href="key.html">
+          <span class="ex-en">// WING KEY</span>
+          <h3>用翅斑檢索</h3>
+          <p>依翅膀上的淡色斑位置一步步縮小範圍，找出可能的種類。</p>
+          <span class="ex-stat"><b data-live="keysp">–</b> 種可檢索</span>
+          <span class="ex-go" aria-hidden="true">→</span>
+        </a>
+        <a class="explore-card" href="specimens.html#mapPanel">
+          <span class="ex-en">// MAP</span>
+          <h3>看採集地圖</h3>
+          <p>在臺灣地圖上看標本採集地點，點一下就篩出該地的標本。</p>
+          <span class="ex-stat"><b data-live="sites">–</b> 個採集地</span>
+          <span class="ex-go" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="section" id="sec-refs">
+      <h2 class="section-title">參考文獻</h2>
+      <p class="section-subtitle">References</p>
+      <p class="note">文中的引用可以點，會跳到對應的文獻。標「待補」的請在網頁編輯器直接點文字補上完整書目。</p>
+      <ol class="ref-list">
+        <li data-ref="borkent2020" data-au="Borkent and Dominiak" data-yr="2020">Borkent A, Dominiak P. 2020. Catalog of the biting midges of the world (Diptera: Ceratopogonidae). <em>Zootaxa</em> 4787(1): 1–377.</li>
+        <li data-ref="carrasquilla2010" data-au="Carrasquilla et al." data-yr="2010">Carrasquilla et al., 2010.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="ching2024" data-au="Ching et al." data-yr="2024">Ching et al., 2024.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="chuang2000" data-au="Chuang et al." data-yr="2000">Chuang et al., 2000.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="hubalek2014" data-au="Hubálek et al." data-yr="2014">Hubálek et al., 2014.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="liu2008" data-au="Liu et al." data-yr="2008">Liu et al., 2008.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="mcdermott2020" data-au="McDermott and Lysyk" data-yr="2020">McDermott and Lysyk, 2020.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="mullen2019" data-au="Mullen and Murphree" data-yr="2019">Mullen GR, Murphree CS. 2019. Biting midges (Ceratopogonidae). In: Mullen GR, Durden LA (eds.) <em>Medical and Veterinary Entomology</em>, 3rd ed. Academic Press.</li>
+        <li data-ref="purse2014" data-au="Purse et al." data-yr="2014">Purse et al., 2014.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="songumpai2022" data-au="Songumpai et al." data-yr="2022">Songumpai et al., 2022.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="walgama2019" data-au="Walgama and Lysyk" data-yr="2019">Walgama and Lysyk, 2019.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="yanase2013" data-au="Yanase et al." data-yr="2013">Yanase et al., 2013.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="zhang2023" data-au="Zhang et al." data-yr="2023">Zhang et al., 2023.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="ziegyte2021" data-au="Žiegytė et al." data-yr="2021">Žiegytė et al., 2021.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="shi2019" data-au="施與杜" data-yr="2019">施與杜，2019.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="lin2015" data-au="林與楊" data-yr="2015">林與楊，2015.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="li-nd" data-au="李" data-yr="年代不詳">李，年代不詳.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="chien2014" data-au="簡" data-yr="2014">簡，2014.<span class="todo">（完整書目待補）</span></li>
+        <li data-ref="tseng2023" data-au="曾" data-yr="2023">曾，2023.<span class="todo">（完整書目待補）</span></li>
+      </ol>
+    </div>
+
+    <div class="section" id="sec-cite">
+      <h2 class="section-title">如何引用本站</h2>
+      <p class="section-subtitle">How to Cite · Contact</p>
+      <div class="cite-box">
+        <p class="cite-text">臺灣大學昆蟲學系寄生蟲實驗室（2026）。庫蠓標本影像 Image Collection of <em>Culicoides</em> Specimens。https://mingchung310.github.io/Ceratopogonidae_photo/（擷取日期：年/月/日）</p>
+        <p class="cite-text">Parasitology Laboratory, Department of Entomology, National Taiwan University. (2026). Image Collection of <em>Culicoides</em> Specimens. https://mingchung310.github.io/Ceratopogonidae_photo/ (accessed YYYY-MM-DD)</p>
+      </div>
+      <dl class="cite-meta">
+        <dt>照片使用</dt><dd><span class="todo">（授權方式待補，例如：學術用途請註明出處，商業用途請先聯絡）</span></dd>
+        <dt>聯絡我們</dt><dd><span class="todo">（聯絡人與 Email 待補）</span></dd>
+        <dt>實驗室</dt><dd>臺灣大學昆蟲學系寄生蟲實驗室</dd>
+      </dl>
     </div>
 
   </div>
@@ -143,6 +317,9 @@
 </footer>
 
 <script src="lastupdated.js"></script>
+<script src="data.js"></script>
+<script src="lib/wing-key.js"></script>
+<script src="intro.js?v=20261207-1"></script>
 <script>
 'use strict';
 

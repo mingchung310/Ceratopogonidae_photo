@@ -13,6 +13,7 @@ index.html / specimens.html / key.html   認識庫蠓／標本影像／翅斑檢
 style.css             各頁共用樣式
 lib/species-notes.js  物種介紹自訂文字（網頁編輯器「物種介紹／翅斑」寫入）
 lib/wing-key-data.js  翅斑檢索資料（同上；lib/wing-key.js 為程式）
+intro.js              認識庫蠓頁的互動（目錄、學名連結、文獻連結；網頁編輯器開啟時不作用）
 images/               標本圖片（每標本一個子資料夾，≤200KB PNG）
 thumbs/               網頁小縮圖（維護工具自動由 images/ 產生，長邊 480px JPG；勿手動改）
 image_for_web/        網頁插圖
