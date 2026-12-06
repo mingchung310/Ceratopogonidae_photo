@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=20261206-4">
+  <link rel="stylesheet" href="style.css?v=20261206-5">
 </head>
 <body>
 
@@ -741,11 +741,15 @@ function initMap() {
     L.geoJSON(window.TAIWAN_OUTLINE, { interactive: false,
       style: { color: '#5a5a5a', weight: 1, fillColor: '#2e2e2e', fillOpacity: 1 } }).addTo(map);
   }
-  // 深灰街道底圖（CARTO，免費、不需金鑰）
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd', maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  }).addTo(map);
+  // 街道底圖：OpenStreetMap 官方圖磚（免費、不需金鑰，須標示來源），以 CSS 濾鏡轉成深灰色（見 style.css .site-map）。
+  // CARTO 深色底圖自 2026 年起需要 API 金鑰，因此改用 OSM。
+  // 直接雙擊開啟的本機檔案（file://）不載底圖（OSM 會拒絕沒有來源網址的請求），只顯示內建的臺灣輪廓。
+  if (location.protocol !== 'file:') {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, className: 'osm-dark', referrerPolicy: 'strict-origin-when-cross-origin',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+  }
   MAP.layer = L.layerGroup().addTo(map);
   MAP.map = map;
   // 點一下地圖後才開放滾輪縮放，避免捲動頁面時不小心縮放地圖
