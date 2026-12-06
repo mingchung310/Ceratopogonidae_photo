@@ -52,6 +52,11 @@
         <select id="categoryFilter" class="filter-select"><option value="">全部</option></select>
       </div>
 
+      <span class="filter-label">亞屬</span>
+      <div class="filter-wrap">
+        <select id="subgenusFilter" class="filter-select"><option value="">全部</option></select>
+      </div>
+
       <span class="filter-label">種</span>
       <div class="filter-wrap">
         <select id="speciesFilter" class="filter-select"><option value="">全部</option></select>
@@ -188,7 +193,8 @@ function transformRow(r) {
   const num = cd + no;
 
   const genus    = (r['Genus']    || '').trim();
-  const subgenus = (r['Subgenus'] || '').trim();
+  let subgenus   = (r['Subgenus'] || '').trim();
+  if (/^(NA|N\/A|-)$/i.test(subgenus)) subgenus = '';   // 試算表中「NA」視為未填亞屬
   const species  = (r['Species']  || '').trim();
   const sciName  = [genus, subgenus ? `(${subgenus})` : '', species].filter(Boolean).join(' ');
 
@@ -227,6 +233,7 @@ function transformRow(r) {
 const grid            = document.getElementById('grid');
 const searchInput     = document.getElementById('searchInput');
 const categoryFilter  = document.getElementById('categoryFilter');
+const subgenusFilter  = document.getElementById('subgenusFilter');
 const speciesFilter   = document.getElementById('speciesFilter');
 const genderFilter    = document.getElementById('genderFilter');
 const localityFilter  = document.getElementById('localityFilter');
@@ -268,7 +275,7 @@ function fillSelect(el, values, placeholder, keep) {
     const label = typeof v === 'object' ? v.label : v;
     if (val && !map.has(val)) map.set(val, label);
   });
-  if (keep && !map.has(keep)) map.set(keep, keep);   // 保留目前選擇，即使已無交集
+  if (keep && !map.has(keep)) map.set(keep, keep.replace('|', ' '));   // 保留目前選擇，即使已無交集
   const entries = [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], 'zh-Hant'));
   el.innerHTML = `<option value="">${placeholder}</option>`;
   entries.forEach(([val, label]) => {
@@ -283,6 +290,7 @@ function currentFilters() {
   return {
     q:   searchInput.value.trim().toLowerCase(),
     cat: categoryFilter.value,
+    sub: subgenusFilter.value,
     sp:  speciesFilter.value,
     gen: genderFilter.value,
     loc: localityFilter.value,
@@ -295,6 +303,7 @@ function rowMatches(d, f, ignore) {
   if (ignore !== 'q'   && f.q   && ![d.name, d.sciName, d['採集地'], d['寄主']]
         .some(v => (v || '').toLowerCase().includes(f.q))) return false;
   if (ignore !== 'cat' && f.cat && d.category !== f.cat) return false;
+  if (ignore !== 'sub' && f.sub && `${d.category}|${d.subgenus}` !== f.sub) return false;
   if (ignore !== 'sp'  && f.sp  && `${d.category} ${d.species}` !== f.sp) return false;
   if (ignore !== 'gen' && f.gen && d._sex !== f.gen) return false;
   if (ignore !== 'loc' && f.loc && (d['採集地'] || '') !== f.loc) return false;
@@ -306,6 +315,11 @@ function rowMatches(d, f, ignore) {
 function refreshFilterOptions() {
   const f = currentFilters();
   fillSelect(categoryFilter, DATA.filter(d => rowMatches(d, f, 'cat')).map(d => d.category),      '全部屬',   f.cat);
+  // 亞屬：值為「屬|亞屬」（不同屬可能有同名亞屬）；只選了屬時只顯示亞屬名，否則加上屬名
+  fillSelect(subgenusFilter, DATA.filter(d => rowMatches(d, f, 'sub')).map(d => d.subgenus
+    ? { value: `${d.category}|${d.subgenus}`,
+        label: f.cat ? d.subgenus : `${d.category} (${d.subgenus})` }
+    : ''), '全部亞屬', f.sub);
   fillSelect(speciesFilter,  DATA.filter(d => rowMatches(d, f, 'sp')).map(d => d.species
     ? { value: `${d.category} ${d.species}`,
         label: d._zh ? `${d._zh}（${d.category} ${d.species}）` : `${d.category} ${d.species}` }
@@ -344,7 +358,7 @@ function renderGrid() {
   const f = currentFilters();
   const filtered = sortRows(DATA.filter(d => rowMatches(d, f, null)));
 
-  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sp || f.gen || f.loc || f.geo));
+  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc || f.geo));
   resultsInfo.innerHTML = `共<b>${filtered.length}</b>筆`;
   if (f.geo) {
     const chip = document.createElement('button');
@@ -699,11 +713,14 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 
-const FILTERS = [categoryFilter, speciesFilter, genderFilter, localityFilter];
+const FILTERS = [categoryFilter, subgenusFilter, speciesFilter, genderFilter, localityFilter];
 sortSelect.addEventListener('change', renderGrid);
 searchInput.addEventListener('input', renderGrid);
 FILTERS.forEach(el => el.addEventListener('change', () => {
   if (el === localityFilter) MAP.pick = '';   // 下拉選採集地時，取消地圖上的選取
+  // 換了屬，而原本選的亞屬不屬於新選的屬 → 取消亞屬選擇
+  if (el === categoryFilter && subgenusFilter.value && categoryFilter.value &&
+      !subgenusFilter.value.startsWith(categoryFilter.value + '|')) subgenusFilter.value = '';
   renderGrid();
 }));
 
