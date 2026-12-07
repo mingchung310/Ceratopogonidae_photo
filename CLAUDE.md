@@ -11,6 +11,7 @@
 ```
 index.html / specimens.html / key.html   認識庫蠓／標本影像／翅斑檢索
 dna.html              DNA 序列比對（lib/dna-match.js；比對 Sheets 的 DNA_Coi 欄，在瀏覽器計算）
+lib/dna-tree.js       DNA 比對頁的圓形親緣樹資料，由 `node tools/build_dna_tree.js` 產生（新增序列後要重跑才會進樹；lib/dna-tree-view.js 畫樹）
 style.css             各頁共用樣式
 lib/species-notes.js  物種介紹自訂文字（網頁編輯器「物種介紹／翅斑」寫入）
 lib/wing-key-data.js  翅斑檢索資料（同上；lib/wing-key.js 為程式）
