@@ -180,6 +180,7 @@
 <script src="lastupdated.js"></script>
 <script src="lib/leaflet/leaflet.js"></script>
 <script src="lib/taiwan-lines.js"></script>
+<script src="lib/taiwan-towns.js"></script>
 <script src="lib/wing-key-data.js"></script>
 <script src="lib/species-notes.js"></script>
 <script src="lib/wing-key.js"></script>
@@ -333,13 +334,13 @@ function currentFilters() {
 
 // 判斷某筆是否符合篩選；ignore 指定要略過的某個條件（用於計算該下拉的可選項）
 function rowMatches(d, f, ignore) {
-  if (ignore !== 'q'   && f.q   && ![d.name, d.sciName, d['採集地'], d['寄主']]
+  if (ignore !== 'q'   && f.q   && ![d.name, d.sciName, d['採集地'], d['寄主'], LOC.groups.get(d._loc)?.label]
         .some(v => (v || '').toLowerCase().includes(f.q))) return false;
   if (ignore !== 'cat' && f.cat && d.category !== f.cat) return false;
   if (ignore !== 'sub' && f.sub && `${d.category}|${d.subgenus}` !== f.sub) return false;
   if (ignore !== 'sp'  && f.sp  && `${d.category} ${d.species}` !== f.sp) return false;
   if (ignore !== 'gen' && f.gen && d._sex !== f.gen) return false;
-  if (ignore !== 'loc' && f.loc && (d['採集地'] || '') !== f.loc) return false;
+  if (ignore !== 'loc' && f.loc && d._loc !== f.loc) return false;
   if (ignore !== 'geo' && f.geo && geoKey(d) !== f.geo) return false;
   return true;
 }
@@ -358,7 +359,11 @@ function refreshFilterOptions() {
         label: d._zh ? `${d._zh}（${d.category} ${d.species}）` : `${d.category} ${d.species}` }
     : ''), '全部種', f.sp);
   fillSelect(genderFilter,   DATA.filter(d => rowMatches(d, f, 'gen')).map(d => d._sex),          '全部性別', f.gen);
-  fillSelect(localityFilter, DATA.filter(d => rowMatches(d, f, 'loc')).map(d => d['採集地']),     '全部採集地', f.loc);
+  // 採集地：依鄉鎮分組（見下方「採集地篩選的分組」），選項後面附上隻數
+  const locN = new Map();
+  DATA.forEach(d => { if (d._loc && rowMatches(d, f, 'loc')) locN.set(d._loc, (locN.get(d._loc) || 0) + 1); });
+  if (f.loc && !locN.has(f.loc)) locN.set(f.loc, 0);   // 目前選的採集地和其他條件已無交集：仍保留選取
+  fillLocality(locN, f.loc);
 }
 
 function initCategories() {
@@ -463,7 +468,7 @@ function renderStats() {
   const uniq = arr => new Set(arr.filter(Boolean)).size;
   countUp($id('statSpecimens'), DATA.length);
   countUp($id('statSpecies'),   uniq(DATA.map(d => d.species ? `${d.category} ${d.species}` : '')));
-  countUp($id('statSites'),     uniq(DATA.map(d => (d['採集地'] || '').trim())));
+  countUp($id('statSites'),     LOC.groups.size);   // 採集地以鄉鎮計算（和篩選選單一致）
   countUp($id('statPhotos'),    DATA.reduce((n, d) => n + getImages(d).length, 0));
   $id('specStats').hidden = false;
 }
@@ -806,6 +811,79 @@ clearBtn.addEventListener('click', () => {
   renderGrid();
   syncSpeciesHash();
 });
+
+// ── 採集地篩選的分組（只影響「採集地」下拉選單；地圖仍是每個座標一個點）────────
+//    有座標的標本依座標所在的鄉鎮市區分組（lib/taiwan-towns.js，射線法判斷），
+//    下拉依縣市分段，例如「新北市」底下的「林口區（56）」。
+//    沒有座標、但有填採集地名稱的標本：名稱和某個有座標的地點相同時併入該鄉鎮，否則依名稱自成一項。
+const LOC = { groups: new Map() };   // 組 id → { county, short, label }
+
+// 點落在哪個鄉鎮市區 → [縣市, 鄉鎮]；找不到回傳 null
+function townOf(lat, lon) {
+  const inRing = ring => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  for (const [county, town, rings] of (window.TAIWAN_TOWNS || [])) {
+    if (rings.some(inRing)) return [county, town];
+  }
+  return null;
+}
+
+const locName  = d => (d['採集地'] || '').replace(/\s+/g, ' ').trim();
+// 地點簡稱：去掉括號內的地址、開頭的縣市名，只留第一段（「花蓮縣 美崙溪 堤防邊」→「美崙溪」）
+const shortLoc = n => (n.replace(/[（(].*$/, '').replace(/^\S{2}[縣市]\s+/, '').trim().split(' ')[0] || n).slice(0, 14);
+
+function buildLocGroups() {
+  LOC.groups.clear();
+  const nameToGroup = new Map(), townCache = new Map();
+  DATA.forEach(d => {
+    const k = geoKey(d); if (!k) return;
+    if (!townCache.has(k)) townCache.set(k, townOf(d._lat, d._lon));
+    const t = townCache.get(k);
+    const id = t ? `t:${t[0]}|${t[1]}` : 'p:' + k;           // 海上或圖資外的點：自成一項
+    if (!LOC.groups.has(id)) LOC.groups.set(id, t
+      ? { county: t[0], short: t[1], label: t[0] + t[1] }
+      : { county: '', short: shortLoc(locName(d) || k), label: shortLoc(locName(d) || k) });
+    d._loc = id;
+    const nm = locName(d); if (nm) nameToGroup.set(nm, id);
+  });
+  DATA.forEach(d => {
+    if (geoKey(d)) return;
+    const nm = locName(d);
+    if (!nm) { d._loc = ''; return; }
+    if (nameToGroup.has(nm)) { d._loc = nameToGroup.get(nm); return; }
+    const id = 'n:' + nm;
+    if (!LOC.groups.has(id)) LOC.groups.set(id, { county: '', short: shortLoc(nm), label: shortLoc(nm) + '（無座標）' });
+    d._loc = id;
+  });
+}
+
+// 採集地下拉：依縣市分段（北→南、東部、離島，最後是沒有座標的），段內依名稱排序，後面附隻數
+const COUNTY_ORDER = ['基隆市','臺北市','新北市','桃園市','新竹市','新竹縣','苗栗縣','臺中市','彰化縣','南投縣','雲林縣',
+  '嘉義市','嘉義縣','臺南市','高雄市','屏東縣','宜蘭縣','花蓮縣','臺東縣','澎湖縣','金門縣','連江縣'];
+function fillLocality(counts, keep) {
+  const rank = c => { const i = COUNTY_ORDER.indexOf(c); return i < 0 ? (c ? 98 : 99) : i; };
+  const byCounty = new Map();
+  [...counts.keys()].map(id => ({ id, g: LOC.groups.get(id) })).filter(x => x.g)
+    .sort((a, b) => rank(a.g.county) - rank(b.g.county) || a.g.short.localeCompare(b.g.short, 'zh-Hant'))
+    .forEach(x => { const c = x.g.county || '沒有座標'; (byCounty.get(c) || byCounty.set(c, []).get(c)).push(x); });
+  localityFilter.innerHTML = '<option value="">全部採集地</option>';
+  byCounty.forEach((items, county) => {
+    const og = document.createElement('optgroup'); og.label = county;
+    items.forEach(({ id, g }) => {
+      const opt = document.createElement('option');
+      opt.value = id; opt.textContent = counts.get(id) ? `${g.short}（${counts.get(id)}）` : g.short;
+      og.appendChild(opt);
+    });
+    localityFilter.appendChild(og);
+  });
+  localityFilter.value = keep || '';
+}
 
 // ── 採集地地圖 ──────────────────────────────────────────────────────
 //    座標來自 Google Sheets 的 LATDD / LONDD 欄。同一座標（四捨五入到小數第 4 位，約 10 公尺）
@@ -1352,6 +1430,7 @@ dataReady
   .then(([manifest, csvText]) => {
     MANIFEST = manifest;
     DATA     = parseCSV(csvText).map(transformRow);
+    buildLocGroups();
     initMap();
     initCategories();
     renderStats();
