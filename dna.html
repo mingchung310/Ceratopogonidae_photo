@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261207-6">
+  <link rel="stylesheet" href="style.css?v=20261207-7">
 </head>
 <body>
 
@@ -26,18 +26,25 @@
 </header>
 
 <div class="page active" id="page-dna">
-  <div class="spec-hero">
-    <div class="spec-hero-inner">
-      <div>
+  <section class="dt-panel" id="dnTreePanel">
+    <div class="dt-wrap">
+      <div class="dt-box" id="dnTree"></div>
+      <div class="dt-side">
         <h1>DNA 序列比對</h1>
         <p class="spec-hero-sub">COI Barcode Matching · 貼上序列，和本站標本的序列逐一比對</p>
-      </div>
-      <div class="spec-stats">
-        <div class="spec-stat"><b id="dnRefs">–</b><span>參考序列</span></div>
-        <div class="spec-stat"><b id="dnNames">–</b><span>涵蓋名稱</span></div>
+        <div class="spec-stats dt-stats">
+          <div class="spec-stat"><b id="dnRefs">–</b><span>參考序列</span></div>
+          <div class="spec-stat"><b id="dnNames">–</b><span>涵蓋名稱</span></div>
+          <div class="spec-stat"><b id="dtOtu2">–</b><span>OTU</span></div>
+        </div>
+        <p class="sp-kicker">PHYLOGENY · 本站序列親緣樹</p>
+        <p>本站 <b id="dtSeq"></b> 條 COI 序列，依 <b id="dtCut"></b> 差異分成 <b id="dtOtu"></b> 個 OTU（分子操作分類單元），以鄰接法（NJ）建樹，鋏蠓屬為外群。每個 OTU 標出編號、中文名、學名與標本數；同一個 OTU 出現兩個以上名稱，表示這些標本的序列幾乎相同。</p>
+        <p class="dt-tip">比對後，你的序列會插到樹上最合適的位置（白色亮點）。滑過 OTU 可看包含哪些標本，點一下看那個種。特別長的枝以 // 截斷。<a href="#dnSeq">↓ 開始比對</a></p>
+        <div class="dt-legend" id="dtLegend"></div>
+        <p class="dt-meta" id="dtMeta"></p>
       </div>
     </div>
-  </div>
+  </section>
   <div class="wk-wrap">
     <section class="dn-input">
       <div>
@@ -73,6 +80,8 @@
 <script src="data.js"></script>
 <script src="lastupdated.js"></script>
 <script src="lib/dna-match.js"></script>
+<script src="lib/dna-tree.js"></script>
+<script src="lib/dna-tree-view.js"></script>
 <script>
 'use strict';
 const $id = id => document.getElementById(id);
@@ -136,6 +145,40 @@ if (location.protocol !== 'file:') {
   ]).then(([m, csv]) => { if (m) MANIFEST = m; buildRefs(csv); }).catch(() => {});
 }
 
+// ── 親緣樹 ──
+const TREE = window.DNA_TREE, TV = window.DNA_TREE_VIEW;
+const OTU_OF = new Map();
+if (TREE) {
+  TREE.otus.forEach((o, k) => o.members.forEach(id => OTU_OF.set(id, k)));
+  TV.render($id('dnTree'), TREE);
+  $id('dtSeq').textContent = TREE.nSeq;
+  $id('dtCut').textContent = Math.round(TREE.cut * 100) + '%';
+  $id('dtOtu').textContent = $id('dtOtu2').textContent = TREE.otus.length;
+  const used = new Set(TREE.otus.map(o => o.sub));
+  $id('dtLegend').innerHTML = Object.entries(TV.SUB_COLORS).filter(([k]) => used.has(k))
+    .map(([k, c]) => `<span><i style="background:${c}"></i>${k === 'clavipalpis group' ? 'clavipalpis 群' : esc(k)}${k === 'Trichohelea' ? '（鋏蠓屬）' : ''}</span>`).join('') +
+    '<span><i style="background:#6d7d92"></i>其他／未填亞屬</span>';
+  $id('dtMeta').textContent = `樹的資料：${TREE.built}。之後新增的序列可以馬上比對，但要重新產生樹才會出現在樹上。`;
+} else $id('dnTreePanel').hidden = true;
+const otuNo = k => 'OTU ' + String(k + 1).padStart(2, '0');
+
+function placeOnTree(res) {
+  if (!TREE) return null;
+  const sum = new Map();
+  res.hits.forEach(h => {
+    const k = OTU_OF.get(h.ref.id);
+    if (k == null || h.short) return;
+    const s = sum.get(k) || [0, 0]; s[0] += 1 - h.id; s[1]++; sum.set(k, s);
+  });
+  const dist = new Map([...sum].map(([k, [t, n]]) => [k, t / n]));
+  if (!dist.size) return null;
+  const top = res.hits.find(h => !h.short && OTU_OF.has(h.ref.id));
+  const root = TV.place(TREE, dist);
+  const k = top ? OTU_OF.get(top.ref.id) : null;
+  TV.render($id('dnTree'), TREE, root, { hl: k, query: { sub: `最接近 ${otuNo(k)} · ${pct(top.id)}` } });
+  return k;
+}
+
 // ── 輸入 ──
 const ta = $id('dnSeq');
 function showLen() {
@@ -143,7 +186,7 @@ function showLen() {
   $id('dnLen').textContent = seq ? `${seq.length} bp` : '';
 }
 ta.addEventListener('input', showLen);
-$id('dnClear').addEventListener('click', () => { ta.value = ''; showLen(); $id('dnOut').innerHTML = ''; ta.focus(); });
+$id('dnClear').addEventListener('click', () => { ta.value = ''; showLen(); $id('dnOut').innerHTML = ''; if (TREE) TV.render($id('dnTree'), TREE); ta.focus(); });
 $id('dnFile').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   f.text().then(t => { ta.value = t; showLen(); run(); });
@@ -183,6 +226,7 @@ function run() {
 
 function render(res, seq) {
   const hits = res.hits.filter(h => !h.short);
+  const onTree = placeOnTree(res);
   const out = $id('dnOut');
   if (!hits.length) {
     out.innerHTML = `<div class="dn-msg">和本站的序列重疊太少，無法比對。可能是不同的基因片段（本站是 COI）。${extLinks(seq)}</div>`;
@@ -213,6 +257,7 @@ function render(res, seq) {
     <section class="dn-verdict dn-${band(top.best.id)}">
       <p class="sp-kicker">RESULT · 比對結果${res.strand === 'rev' ? ' · 已自動轉成反向互補' : ''}</p>
       ${verdict}
+      ${onTree != null ? `<p class="dn-treelink"><a href="#dnTreePanel">↑ 已把你的序列插到上方親緣樹（${otuNo(onTree)} 旁），點這裡看位置</a></p>` : ''}
       ${extLinks(seq)}
     </section>
     <div class="dn-main">
@@ -249,7 +294,7 @@ function hitRow(h, i, q) {
     <span class="dn-rank">${String(i + 1).padStart(2, '0')}</span>
     <a class="dn-thumb" href="specimens.html#${encodeURIComponent(r.id)}">${img ? '<img alt="" loading="lazy">' : '🦟'}</a>
     <div class="dn-info">
-      <a href="specimens.html#${encodeURIComponent(r.id)}"><b>${esc(nameOf(r))}</b> <span class="dn-id">${esc(r.id)}</span></a>
+      <a href="specimens.html#${encodeURIComponent(r.id)}"><b>${esc(nameOf(r))}</b> <span class="dn-id">${esc(r.id)}</span>${OTU_OF.has(r.id) ? ` <span class="dn-otu">${otuNo(OTU_OF.get(r.id))}</span>` : ''}</a>
       <i>${esc(r.sci)}</i>
       <small>重疊 ${h.overlap} bp · 不同 ${h.diff} 個${h.gaps ? ` · 缺口 ${h.gaps}` : ''}${r.qual && !/^NA$/i.test(r.qual) ? ` · <em>序列品質：${esc(r.qual)}</em>` : ''}</small>
     </div>
