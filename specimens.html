@@ -1115,7 +1115,8 @@ function speciesInfo(key, rows) {
     zh: most(rows.map(d => d._zh)),
     subgenus: most(rows.map(d => d.subgenus)),
     group: most(rows.map(d => d._group)),
-    sites: [...new Set(rows.map(d => d['採集地']).filter(Boolean))],
+    // 採集地以鄉鎮為單位（例如「臺南市南化區」）；沒有座標的用地點簡稱
+    sites: [...new Set(rows.map(d => { const g = LOC.groups.get(d._loc); return g ? (g.county ? g.label : g.short) : ''; }).filter(Boolean))],
     hosts: [...new Set(rows.map(d => d['寄主']).filter(h => h && !/^(NA|N\/A|-)$/i.test(h)))],
     sexes,
     first: dates[0]?.s || '', last: dates[dates.length - 1]?.s || '',
@@ -1156,7 +1157,6 @@ function renderSpeciesPanel(f) {
   const info = speciesInfo(f.sp);
   if (!info.rows.length) { speciesPanel.hidden = true; return; }
   const sexTxt = [...info.sexes.entries()].map(([s, n]) => `${escapeHtml(s)} ${n}`).join('　');
-  const period = info.first ? (info.first === info.last ? info.first : `${info.first} – ${info.last}`) : '';
   const note = speciesNote(f.sp);
   const row = (k, v) => v ? `<div class="sp-row"><span>${k}</span><div>${v}</div></div>` : '';
   speciesPanel.innerHTML = `
@@ -1169,8 +1169,7 @@ function renderSpeciesPanel(f) {
       <div class="sp-rows">
         ${row('種群', info.group ? escapeHtml(info.group) : '')}
         ${row('標本', `<b>${info.rows.length}</b> 隻${sexTxt ? `（${sexTxt}）` : ''}`)}
-        ${row('採集期間', escapeHtml(period))}
-        ${row('採集地', info.sites.length ? `<b>${info.sites.length}</b> 處：${info.sites.map(escapeHtml).join('、')}` : '')}
+        ${row('採集地', info.sites.length ? `<b>${info.sites.length}</b> 個鄉鎮：${info.sites.map(escapeHtml).join('、')}` : '')}
         ${row('寄主', info.hosts.map(escapeHtml).join('、'))}
         ${row('外部資料庫', externalLinks(info.genus, info.species))}
         ${row('參考文獻', note.refs ? richText(note.refs) : '')}
@@ -1202,7 +1201,7 @@ function renderSpeciesGrid(filtered) {
       <div class="card-body">
         <div class="card-name">${escapeHtml(info.zh || info.species)}</div>
         <div class="card-sci">${escapeHtml(info.genus)} ${escapeHtml(info.species)}</div>
-        <div class="sp-count"><b>${info.rows.length}</b> 隻 · <b>${info.sites.length}</b> 個採集地</div>
+        <div class="sp-count"><b>${info.rows.length}</b> 隻 · <b>${info.sites.length}</b> 個鄉鎮</div>
       </div>`;
     if (info.cover) {
       const im = card.querySelector('img');
