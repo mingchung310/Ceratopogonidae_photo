@@ -1,1 +1,1 @@
-window.LAST_UPDATED = "2026-10-11";
+window.LAST_UPDATED = "2026-12-07";
