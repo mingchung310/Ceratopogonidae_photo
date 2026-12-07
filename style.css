@@ -1644,3 +1644,5 @@
       .dt-labels .dt-leaf.dt-on text { font-size: 19px; }
       .dt-labels .dt-leaf.dt-on text.dt-sci { font-size: 16px; }
     }
+    .dt-labels .dt-rep { font-family: var(--mono); font-size: 9.5px; fill: var(--muted); }
+    .dt-labels .dt-no { font-size: 9px; }
