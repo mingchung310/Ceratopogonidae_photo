@@ -1629,3 +1629,17 @@
       .dt-qlab { font-size: 15px; }
       .dt-qsub { font-size: 12.5px; }
     }
+
+    /* 比對後：你的序列與最接近的 OTU 名稱放大 */
+    .dt-labels .dt-qlab { font-size: 19px; font-weight: 600; paint-order: stroke; stroke: #070b12; stroke-width: 4px; stroke-linejoin: round; }
+    .dt-labels .dt-qsub { font-size: 14px; paint-order: stroke; stroke: #070b12; stroke-width: 4px; stroke-linejoin: round; }
+    .dt-labels .dt-leaf.dt-on text { font-size: 17px; paint-order: stroke; stroke: #070b12; stroke-width: 4px; stroke-linejoin: round; }
+    .dt-labels .dt-leaf.dt-on .dt-no { font-size: 15px; }
+    .dt-labels .dt-leaf.dt-on .dt-n { font-size: 14px; }
+    .dt-labels .dt-leaf.dt-on text.dt-sci { font-size: 15px; fill: var(--accent-text); }
+    @media (max-width: 900px) {
+      .dt-labels .dt-qlab { font-size: 21px; }
+      .dt-labels .dt-qsub { font-size: 16px; }
+      .dt-labels .dt-leaf.dt-on text { font-size: 19px; }
+      .dt-labels .dt-leaf.dt-on text.dt-sci { font-size: 16px; }
+    }
