@@ -1441,3 +1441,88 @@
       .explore-card, .explore-card:hover, .ex-go { transition: none; transform: none; }
     }
     @media (max-width: 1319px) { .intro-sub, .intro-page .section { scroll-margin-top: 130px; } }
+
+    /* ── DNA 序列比對（dna.html）──────────────────────────────── */
+    .dn-input { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; margin-bottom: 1.5rem; }
+    #dnSeq {
+      width: 100%; min-height: 210px; resize: vertical; display: block;
+      background: rgba(4,7,11,0.85); color: var(--accent-text); border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.8rem; line-height: 1.6; padding: 0.8rem 0.9rem;
+      word-break: break-all; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #dnSeq:focus { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(var(--accent-rgb),0.35); }
+    #dnSeq::placeholder { color: var(--muted); opacity: 0.7; }
+    .dn-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
+    .dn-btn {
+      background: var(--navy3); border: 1px solid var(--border); color: var(--text);
+      padding: 0.45rem 0.9rem; font: inherit; font-size: 0.85rem; cursor: pointer; transition: border-color 0.2s, color 0.2s;
+    }
+    .dn-btn:hover { border-color: var(--accent); color: var(--accent-text); }
+    .dn-btn.dn-primary { background: rgba(var(--accent-rgb),0.14); border-color: var(--accent); color: var(--accent-text); padding: 0.45rem 1.4rem; }
+    .dn-btn.dn-primary:hover { background: rgba(var(--accent-rgb),0.25); }
+    .dn-btn:disabled { opacity: 0.5; cursor: wait; }
+    .dn-len { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); margin-left: auto; }
+    .dn-msg { border: 1px dashed var(--border); padding: 1rem; color: var(--text); font-size: 0.9rem; line-height: 1.8; }
+    .dn-msg b { font-family: var(--mono); color: var(--accent-text); font-weight: 400; }
+
+    .dn-hi  { --dn: #34d399; }
+    .dn-mid { --dn: #fbbf24; }
+    .dn-lo  { --dn: #94a3b8; }
+    .dn-verdict { border: 1px solid var(--border); border-left: 3px solid var(--dn); background: rgba(11,17,27,0.85); padding: 1rem 1.2rem; margin-bottom: 1.5rem; scroll-margin-top: 80px; }
+    .dn-verdict h2 { color: #fff; font-size: 1.25rem; font-weight: 400; margin: 0.2rem 0 0.4rem; }
+    .dn-verdict h2 b { color: var(--dn); font-weight: 500; }
+    .dn-verdict p { font-size: 0.9rem; line-height: 1.8; color: var(--text); }
+    .dn-verdict i { color: var(--muted); }
+    .dn-ext { margin-top: 0.4rem; font-size: 0.8rem !important; color: var(--muted) !important; }
+    .dn-ext a { color: var(--accent-text); }
+
+    .dn-main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.5rem; align-items: start; }
+    .dn-main .filter-title b { font-family: var(--mono); color: var(--accent-text); font-weight: 400; margin-left: 0.4rem; letter-spacing: 0.05em; }
+    .dn-hit {
+      display: grid; grid-template-columns: 2rem 108px minmax(0, 1fr) auto; gap: 0.8rem; align-items: center;
+      border: 1px solid var(--border); background: rgba(11,17,27,0.85); padding: 0.5rem 0.8rem 0.5rem 0.6rem; margin-top: 0.6rem;
+      transition: border-color 0.2s;
+    }
+    .dn-hit:hover { border-color: rgba(var(--accent-rgb),0.5); }
+    .dn-rank { font-family: var(--mono); color: var(--accent); font-size: 0.85rem; text-align: center; }
+    .dn-thumb { aspect-ratio: 9/5; background: #04070b; display: flex; align-items: center; justify-content: center; overflow: hidden; text-decoration: none; }
+    .dn-thumb img { width: 100%; height: 100%; object-fit: contain; }
+    .dn-info { display: grid; min-width: 0; gap: 0.1rem; }
+    .dn-info a { text-decoration: none; color: inherit; }
+    .dn-info a b { color: #fff; font-weight: 400; font-size: 0.95rem; }
+    .dn-info a:hover b { color: var(--accent-text); }
+    .dn-id { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin-left: 0.3rem; }
+    .dn-info i { color: var(--muted); font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dn-info small { color: var(--muted); font-size: 0.74rem; font-family: var(--mono); }
+    .dn-info small em { font-style: normal; color: #fbbf24; font-family: var(--sans); }
+    .dn-score { text-align: right; display: grid; gap: 0.25rem; justify-items: end; }
+    .dn-score b { font-family: var(--mono); font-size: 1.25rem; font-weight: 400; color: var(--dn); }
+    .dn-aln-btn { background: none; border: 1px solid var(--border); color: var(--muted); font: inherit; font-size: 0.72rem; padding: 0.15rem 0.5rem; cursor: pointer; }
+    .dn-aln-btn:hover { color: var(--accent-text); border-color: var(--accent); }
+    .dn-aln { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 0.5rem; }
+    .dn-aln p { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.3rem; }
+    .dn-aln pre { font-family: var(--mono); font-size: 0.72rem; line-height: 1.45; color: var(--text); overflow-x: auto; margin: 0; scrollbar-width: thin; }
+    .dn-blk { margin-bottom: 0.7rem; white-space: pre; }
+    .dn-lab { color: var(--muted); display: inline-block; width: 15ch; }
+    .dn-aln .x { background: #b45309; color: #fff; }
+    .dn-aln .g { background: #7f1d1d; color: #fff; }
+    .dn-more { width: 100%; margin-top: 0.8rem; }
+
+    .dn-main aside { position: sticky; top: 80px; }
+    .dn-groups { display: grid; gap: 0.15rem; max-height: calc(100vh - 170px); overflow-y: auto; scrollbar-width: thin; }
+    .dn-g { display: grid; grid-template-columns: minmax(0, 1fr) 64px 3.6rem; gap: 0.5rem; align-items: center; padding: 0.35rem 0.3rem; text-decoration: none; border-bottom: 1px solid var(--border); }
+    .dn-g:hover { background: rgba(var(--accent-rgb),0.06); }
+    .dn-gname { color: var(--text); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dn-meter { height: 4px; background: var(--border); position: relative; }
+    .dn-meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--dn); }
+    .dn-g b { font-family: var(--mono); font-weight: 400; font-size: 0.8rem; text-align: right; color: var(--dn); }
+    .dn-note { font-size: 0.72rem; color: var(--muted); margin-top: 0.5rem; }
+
+    @media (max-width: 900px) {
+      .dn-input, .dn-main { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+      .dn-main aside { position: static; }
+      .dn-groups { max-height: none; }
+      .dn-hit { grid-template-columns: 1.4rem 72px minmax(0, 1fr) auto; gap: 0.5rem; padding: 0.45rem 0.5rem; }
+      .dn-score b { font-size: 1.05rem; }
+      .dn-len { margin-left: 0; }
+    }
