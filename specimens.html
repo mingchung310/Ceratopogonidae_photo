@@ -1157,7 +1157,6 @@ function renderSpeciesPanel(f) {
   if (!info.rows.length) { speciesPanel.hidden = true; return; }
   const sexTxt = [...info.sexes.entries()].map(([s, n]) => `${escapeHtml(s)} ${n}`).join('　');
   const period = info.first ? (info.first === info.last ? info.first : `${info.first} – ${info.last}`) : '';
-  const traits = (window.WING_KEY && WING_KEY.describe) ? WING_KEY.describe(f.sp) : '';
   const note = speciesNote(f.sp);
   const row = (k, v) => v ? `<div class="sp-row"><span>${k}</span><div>${v}</div></div>` : '';
   speciesPanel.innerHTML = `
@@ -1173,7 +1172,6 @@ function renderSpeciesPanel(f) {
         ${row('採集期間', escapeHtml(period))}
         ${row('採集地', info.sites.length ? `<b>${info.sites.length}</b> 處：${info.sites.map(escapeHtml).join('、')}` : '')}
         ${row('寄主', info.hosts.map(escapeHtml).join('、'))}
-        ${row('翅斑特徵', traits)}
         ${row('外部資料庫', externalLinks(info.genus, info.species))}
         ${row('參考文獻', note.refs ? richText(note.refs) : '')}
       </div>
