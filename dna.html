@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261207-7">
+  <link rel="stylesheet" href="style.css?v=20261207-8">
 </head>
 <body>
 
@@ -28,7 +28,13 @@
 <div class="page active" id="page-dna">
   <section class="dt-panel" id="dnTreePanel">
     <div class="dt-wrap">
-      <div class="dt-box" id="dnTree"></div>
+      <div class="dt-box">
+        <div class="dt-scroll" id="dtScroll"><div class="dt-canvas" id="dnTree"></div></div>
+        <div class="dt-zoom" aria-label="縮放親緣樹">
+          <button type="button" data-z="1" title="放大">＋</button><button type="button" data-z="-1" title="縮小">－</button><button type="button" data-z="0" title="還原">⟲</button>
+        </div>
+        <span class="dt-hint">按 ＋ 放大看名稱 · 可拖曳</span>
+      </div>
       <div class="dt-side">
         <h1>DNA 序列比對</h1>
         <p class="spec-hero-sub">COI Barcode Matching · 貼上序列，和本站標本的序列逐一比對</p>
@@ -145,12 +151,42 @@ if (location.protocol !== 'file:') {
   ]).then(([m, csv]) => { if (m) MANIFEST = m; buildRefs(csv); }).catch(() => {});
 }
 
+// ── 親緣樹縮放與拖曳（手機預設放大，字才看得清楚）──
+const ZOOM = { z: 1, def: 1, near: 1, steps: [1, 1.5, 2, 2.5, 3] };
+function focusAt(fx, fy) {
+  const sc = $id('dtScroll'), cv = $id('dnTree');
+  sc.scrollLeft = fx * cv.offsetWidth - sc.clientWidth / 2;
+  sc.scrollTop = fy * cv.offsetHeight - sc.clientHeight / 2;
+}
+function setZoom(z) {
+  const sc = $id('dtScroll'), cv = $id('dnTree');
+  const fx = (sc.scrollLeft + sc.clientWidth / 2) / (cv.offsetWidth || 1), fy = (sc.scrollTop + sc.clientHeight / 2) / (cv.offsetHeight || 1);
+  ZOOM.z = z; cv.style.width = (z * 100) + '%';
+  $id('dtScroll').classList.toggle('zoomed', z > 1);
+  focusAt(fx, fy);
+}
+function initZoom() {
+  ZOOM.near = matchMedia('(max-width: 900px)').matches ? 2.5 : 1;   // 手機：比對後放大到你的序列
+  setZoom(ZOOM.def); focusAt(0.5, 0.5);
+  document.querySelectorAll('.dt-zoom button').forEach(b => b.addEventListener('click', () => {
+    const d = +b.dataset.z, i = ZOOM.steps.indexOf(ZOOM.z);
+    setZoom(d === 0 ? ZOOM.def : ZOOM.steps[Math.max(0, Math.min(ZOOM.steps.length - 1, (i < 0 ? 0 : i) + d))]);
+    if (d === 0) focusAt(0.5, 0.5);
+  }));
+  // 滑鼠拖曳
+  const sc = $id('dtScroll'); let drag = null;
+  sc.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || ZOOM.z === 1) return; drag = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop, moved: false }; });
+  addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; sc.scrollLeft = drag.l - dx; sc.scrollTop = drag.t - dy; });
+  addEventListener('pointerup', () => { if (drag && drag.moved) sc.addEventListener('click', ev => ev.preventDefault(), { capture: true, once: true }); drag = null; });
+}
+
 // ── 親緣樹 ──
 const TREE = window.DNA_TREE, TV = window.DNA_TREE_VIEW;
 const OTU_OF = new Map();
 if (TREE) {
   TREE.otus.forEach((o, k) => o.members.forEach(id => OTU_OF.set(id, k)));
-  TV.render($id('dnTree'), TREE);
+  TV.render($id('dnTree'), TREE, null, { anim: true });
+  initZoom();
   $id('dtSeq').textContent = TREE.nSeq;
   $id('dtCut').textContent = Math.round(TREE.cut * 100) + '%';
   $id('dtOtu').textContent = $id('dtOtu2').textContent = TREE.otus.length;
@@ -175,7 +211,8 @@ function placeOnTree(res) {
   const top = res.hits.find(h => !h.short && OTU_OF.has(h.ref.id));
   const root = TV.place(TREE, dist);
   const k = top ? OTU_OF.get(top.ref.id) : null;
-  TV.render($id('dnTree'), TREE, root, { hl: k, query: { sub: `最接近 ${otuNo(k)} · ${pct(top.id)}` } });
+  const pos = TV.render($id('dnTree'), TREE, root, { hl: k, query: { sub: `最接近 ${otuNo(k)} · ${pct(top.id)}` } });
+  if (pos) { if (ZOOM.z < ZOOM.near) setZoom(ZOOM.near); focusAt(pos.x, pos.y); }
   return k;
 }
 
@@ -186,7 +223,7 @@ function showLen() {
   $id('dnLen').textContent = seq ? `${seq.length} bp` : '';
 }
 ta.addEventListener('input', showLen);
-$id('dnClear').addEventListener('click', () => { ta.value = ''; showLen(); $id('dnOut').innerHTML = ''; if (TREE) TV.render($id('dnTree'), TREE); ta.focus(); });
+$id('dnClear').addEventListener('click', () => { ta.value = ''; showLen(); $id('dnOut').innerHTML = ''; if (TREE) { TV.render($id('dnTree'), TREE); focusAt(0.5, 0.5); } ta.focus(); });
 $id('dnFile').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   f.text().then(t => { ta.value = t; showLen(); run(); });

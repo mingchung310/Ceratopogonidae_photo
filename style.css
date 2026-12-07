@@ -1578,3 +1578,54 @@
     .dt-wrap { padding-top: 1.5rem; }
     .dt-tip a { color: var(--accent-text); white-space: nowrap; }
     #dnSeq { scroll-margin-top: 110px; }
+
+    /* ── 親緣樹：科技感外觀與縮放 ─────────────────────────────── */
+    .dt-box { position: relative; overflow: visible; }
+    .dt-scroll { width: 100%; aspect-ratio: 1 / 1; overflow: hidden; scrollbar-width: none; overscroll-behavior: contain; }
+    .dt-scroll::-webkit-scrollbar { display: none; }
+    .dt-scroll.zoomed { overflow: auto; cursor: grab; border: 1px solid rgba(var(--accent-rgb),0.18); background: rgba(4,7,11,0.35); }
+    .dt-scroll.zoomed:active { cursor: grabbing; }
+    .dt-canvas { width: 100%; }
+    .dt-zoom { position: absolute; right: 0.4rem; bottom: 0.4rem; display: flex; gap: 0.25rem; }
+    .dt-zoom button {
+      width: 2rem; height: 2rem; background: rgba(7,11,18,0.85); border: 1px solid rgba(var(--accent-rgb),0.45);
+      color: var(--accent-text); font: 500 1rem/1 var(--mono); cursor: pointer; transition: background 0.2s, box-shadow 0.2s;
+    }
+    .dt-zoom button:hover { background: rgba(var(--accent-rgb),0.18); box-shadow: 0 0 10px rgba(var(--accent-rgb),0.35); }
+    .dt-hint { position: absolute; left: 0.4rem; bottom: 0.4rem; font: 0.68rem var(--mono); letter-spacing: 0.1em; color: var(--accent-text); background: rgba(7,11,18,0.85); border: 1px solid rgba(var(--accent-rgb),0.3); padding: 0.35rem 0.5rem; pointer-events: none; }
+    .dt-svg { overflow: visible; }
+
+    .dt-ring { fill: none; stroke: rgba(var(--accent-rgb),0.13); stroke-width: 1; stroke-dasharray: 2 5; }
+    .dt-ring-o { stroke: rgba(var(--accent-rgb),0.35); stroke-dasharray: none; }
+    .dt-cross { stroke: rgba(var(--accent-rgb),0.07); stroke-width: 1; }
+    .dt-tk { stroke: rgba(var(--accent-rgb),0.3); stroke-width: 1; }
+    .dt-tkb { stroke: var(--accent); stroke-width: 1.6; }
+    .dt-sweep { transform-box: view-box; transform-origin: 50% 50%; animation: dtSpin 9s linear infinite; pointer-events: none; }
+    @keyframes dtSpin { to { transform: rotate(360deg); } }
+    .dt-sub { fill: none; stroke-width: 5; stroke-linecap: butt; opacity: 0.85; filter: drop-shadow(0 0 4px currentColor); }
+    .dt-br path { stroke: #3d7d93; stroke-width: 1.5; filter: drop-shadow(0 0 2px rgba(var(--accent-rgb),0.45)); }
+    .dt-br path[stroke] { stroke-width: 2; filter: drop-shadow(0 0 3px rgba(var(--accent-rgb),0.5)); }
+    .dt-hud text { font: 500 13px var(--mono); fill: var(--accent-text); letter-spacing: 0.25em; }
+    .dt-hud .dt-hud2 { font-size: 10px; fill: var(--muted); letter-spacing: 0.15em; }
+    .dt-scale { opacity: 0.8; }
+    .dt-anim .dt-br path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dtDraw 1.6s cubic-bezier(.3,.6,.3,1) forwards; }
+    .dt-anim .dt-labels, .dt-anim .dt-ringsub { opacity: 0; animation: dtFade 0.8s 1s forwards; }
+    @keyframes dtDraw { to { stroke-dashoffset: 0; } }
+    @keyframes dtFade { to { opacity: 1; } }
+    .dt-leaf:hover text .dt-zh { filter: drop-shadow(0 0 4px rgba(var(--accent-rgb),0.8)); }
+    @media (prefers-reduced-motion: reduce) {
+      .dt-sweep { animation: none; display: none; }
+      .dt-anim .dt-br path { animation: none; stroke-dashoffset: 0; }
+      .dt-anim .dt-labels, .dt-anim .dt-ringsub { animation: none; opacity: 1; }
+    }
+    @media (min-width: 901px) { .dt-hint { display: none; } .dt-scroll:not(.zoomed) + .dt-zoom { opacity: 0.55; } }
+    @media (max-width: 900px) {
+      .dt-box { overflow: visible; margin: 0 0.4rem; width: auto; }
+      .dt-scroll { aspect-ratio: 1 / 1.05; }
+      .dt-labels text { font-size: 13.5px; }
+      .dt-labels .dt-no { font-size: 12px; }
+      .dt-labels text.dt-sci { font-size: 12px; }
+      .dt-labels .dt-n { font-size: 11px; }
+      .dt-qlab { font-size: 15px; }
+      .dt-qsub { font-size: 12.5px; }
+    }
