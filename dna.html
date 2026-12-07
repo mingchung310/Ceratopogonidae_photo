@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261207-9">
+  <link rel="stylesheet" href="style.css?v=20261207-10">
 </head>
 <body>
 
@@ -67,8 +67,6 @@
       <div class="wk-howto">
         <p class="sp-kicker">HOW IT WORKS · 怎麼比</p>
         <p>你的序列會和本站每一隻有定序的標本逐一比對，算出兩條序列重疊部分有多少百分比的鹼基相同。正股或反股都可以，網頁會自己判斷。全部在你的瀏覽器裡計算，序列不會上傳到任何地方。</p>
-        <p class="wk-src">判讀參考（COI 條碼常用的經驗值，不是絕對標準）：<b>≥ 98%</b> 很可能同種；<b>95–98%</b> 近緣或需再確認；<b>&lt; 95%</b> 本站可能還沒有這個種。
-           本站序列以臺灣採集的標本為主，部分名稱仍是暫定，鑑定結果請搭配形態特徵確認。</p>
       </div>
     </section>
     <div id="dnOut"></div>
@@ -78,6 +76,7 @@
 <!-- ── Footer ──────────────────────────────────────────────────────── -->
 <footer>
   庫蠓標本影像 © 臺灣大學昆蟲學系寄生蟲實驗室 · 持續收錄中
+  <p class="foot-ai">本站網頁程式與版面在 AI（Claude）協助下製作；標本資料、照片、物種鑑定與介紹文字均由作者提供。</p>
   <div class="foot-meta">
     <span id="foot-updated-wrap" hidden>最後更新：<b id="foot-updated"></b></span>
   </div>
@@ -281,14 +280,11 @@ function render(res, seq) {
   const ties = G.filter(g => top.best.id >= 0.98 && g.best.id >= 0.98 && top.best.id - g.best.id <= 0.01);
 
   let verdict;
+  const detail = `和本站 ${esc(top.best.ref.id)} 的序列相似度 ${pct(top.best.id)}${top.best.ref.sci ? `（<i>${esc(top.best.ref.sci)}</i>）` : ''}。下一個名稱是 ${G[1] ? `${esc(G[1].name)}（${pct(G[1].best.id)}）` : '無'}。`;
   if (top.best.id >= 0.98 && ties.length > 1)
-    verdict = `<h2>相似度 ≥ 98% 的有 ${ties.length} 個名稱</h2><p>${ties.map(g => `<b>${esc(g.name)}</b>（${pct(g.best.id)}）`).join('、')}。這幾個在 COI 上很接近，需要配合形態特徵判斷。</p>`;
-  else if (top.best.id >= 0.98)
-    verdict = `<h2>很可能是 <b>${esc(top.name)}</b></h2><p>和本站 ${esc(top.best.ref.id)} 的序列相似度 ${pct(top.best.id)}${top.best.ref.sci ? `（<i>${esc(top.best.ref.sci)}</i>）` : ''}。下一個名稱是 ${G[1] ? `${esc(G[1].name)}（${pct(G[1].best.id)}）` : '無'}。</p>`;
-  else if (top.best.id >= 0.95)
-    verdict = `<h2>最接近 <b>${esc(top.name)}</b>，但不確定</h2><p>最高相似度 ${pct(top.best.id)}，在 95–98% 之間：可能是近緣種，或同種但差異較大的族群。建議再到 BOLD 或 GenBank 比對。</p>`;
+    verdict = `<h2>相似度 ≥ 98% 的有 ${ties.length} 個名稱</h2><p>${ties.map(g => `<b>${esc(g.name)}</b>（${pct(g.best.id)}）`).join('、')}。</p>`;
   else
-    verdict = `<h2>本站沒有相近的序列</h2><p>最高只有 ${pct(top.best.id)}（${esc(top.name)}），可能是本站還沒收錄的種。建議到 BOLD 或 GenBank 比對。</p>`;
+    verdict = `<h2>最接近 <b>${esc(top.name)}</b></h2><p>${detail}</p>`;
 
   out.innerHTML = `
     <section class="dn-verdict dn-${band(top.best.id)}">

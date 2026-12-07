@@ -720,6 +720,7 @@
     }
     .foot-meta { margin-top: 0.4rem; font-size: 0.74rem; color: var(--muted); opacity: 0.85; }
     .foot-meta b { color: var(--text); font-weight: 600; }
+    .foot-ai { margin: 0.5rem auto 0; max-width: 46rem; font-size: 0.72rem; line-height: 1.6; color: var(--muted); opacity: 0.85; letter-spacing: 0.02em; }
 
     /* ── Responsive ──────────────────────────────────────────────── */
     @media (max-width: 700px) {
