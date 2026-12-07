@@ -68,9 +68,14 @@
         <select id="genderFilter" class="filter-select"><option value="">全部性別</option></select>
       </div>
 
-      <span class="filter-label">採集地</span>
+      <span class="filter-label">採集地（鄉鎮）</span>
       <div class="filter-wrap">
-        <select id="localityFilter" class="filter-select"><option value="">全部採集地</option></select>
+        <select id="localityFilter" class="filter-select"><option value="">全部鄉鎮</option></select>
+      </div>
+
+      <span class="filter-label">採集地（地點）</span>
+      <div class="filter-wrap">
+        <select id="siteFilter" class="filter-select"><option value="">全部地點</option></select>
       </div>
 
       <button id="clearBtn" title="清除篩選">✕ 清除篩選</button>
@@ -271,6 +276,7 @@ const subgenusFilter  = document.getElementById('subgenusFilter');
 const speciesFilter   = document.getElementById('speciesFilter');
 const genderFilter    = document.getElementById('genderFilter');
 const localityFilter  = document.getElementById('localityFilter');
+const siteFilter      = document.getElementById('siteFilter');
 const sortSelect      = document.getElementById('sortSelect');
 const clearBtn        = document.getElementById('clearBtn');
 const resultsInfo     = document.getElementById('resultsInfo');
@@ -328,6 +334,7 @@ function currentFilters() {
     sp:  speciesFilter.value,
     gen: genderFilter.value,
     loc: localityFilter.value,
+    site: siteFilter.value,
     geo: MAP.pick,
   };
 }
@@ -341,6 +348,7 @@ function rowMatches(d, f, ignore) {
   if (ignore !== 'sp'  && f.sp  && `${d.category} ${d.species}` !== f.sp) return false;
   if (ignore !== 'gen' && f.gen && d._sex !== f.gen) return false;
   if (ignore !== 'loc' && f.loc && d._loc !== f.loc) return false;
+  if (ignore !== 'site' && f.site && d._site !== f.site) return false;
   if (ignore !== 'geo' && f.geo && geoKey(d) !== f.geo) return false;
   return true;
 }
@@ -364,6 +372,11 @@ function refreshFilterOptions() {
   DATA.forEach(d => { if (d._loc && rowMatches(d, f, 'loc')) locN.set(d._loc, (locN.get(d._loc) || 0) + 1); });
   if (f.loc && !locN.has(f.loc)) locN.set(f.loc, 0);   // 目前選的採集地和其他條件已無交集：仍保留選取
   fillLocality(locN, f.loc);
+  // 地點：同一座標（約 10 公尺內）＝一個地點；沒有座標的依名稱。沒選鄉鎮時依鄉鎮分段
+  const siteN = new Map();
+  DATA.forEach(d => { if (d._site && rowMatches(d, f, 'site')) siteN.set(d._site, (siteN.get(d._site) || 0) + 1); });
+  if (f.site && !siteN.has(f.site)) siteN.set(f.site, 0);
+  fillSites(siteN, f.site, !!f.loc);
 }
 
 function initCategories() {
@@ -396,7 +409,7 @@ function renderGrid() {
   const f = currentFilters();
   const filtered = sortRows(DATA.filter(d => rowMatches(d, f, null)));
 
-  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc || f.geo));
+  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc || f.site || f.geo));
   resultsInfo.innerHTML = `共<b>${filtered.length}</b>筆`;
   if (f.geo) {
     const chip = document.createElement('button');
@@ -792,11 +805,16 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 
-const FILTERS = [categoryFilter, subgenusFilter, speciesFilter, genderFilter, localityFilter];
+const FILTERS = [categoryFilter, subgenusFilter, speciesFilter, genderFilter, localityFilter, siteFilter];
 sortSelect.addEventListener('change', renderGrid);
 searchInput.addEventListener('input', renderGrid);
 FILTERS.forEach(el => el.addEventListener('change', () => {
-  if (el === localityFilter) MAP.pick = '';   // 下拉選採集地時，取消地圖上的選取
+  if (el === localityFilter || el === siteFilter) MAP.pick = '';   // 下拉選採集地時，取消地圖上的選取
+  // 換了鄉鎮，而原本選的地點不在新鄉鎮 → 取消地點選擇
+  if (el === localityFilter && siteFilter.value && localityFilter.value &&
+      LOC.sites.get(siteFilter.value)?.loc !== localityFilter.value) siteFilter.value = '';
+  // 選了地點 → 鄉鎮選單跟著跳到它所在的鄉鎮
+  if (el === siteFilter && siteFilter.value) localityFilter.value = LOC.sites.get(siteFilter.value)?.loc || '';
   // 換了屬，而原本選的亞屬不屬於新選的屬 → 取消亞屬選擇
   if (el === categoryFilter && subgenusFilter.value && categoryFilter.value &&
       !subgenusFilter.value.startsWith(categoryFilter.value + '|')) subgenusFilter.value = '';
@@ -816,7 +834,7 @@ clearBtn.addEventListener('click', () => {
 //    有座標的標本依座標所在的鄉鎮市區分組（lib/taiwan-towns.js，射線法判斷），
 //    下拉依縣市分段，例如「新北市」底下的「林口區（56）」。
 //    沒有座標、但有填採集地名稱的標本：名稱和某個有座標的地點相同時併入該鄉鎮，否則依名稱自成一項。
-const LOC = { groups: new Map() };   // 組 id → { county, short, label }
+const LOC = { groups: new Map(), sites: new Map() };   // 鄉鎮 id → { county, short, label }；地點 id → { name, loc }
 
 // 點落在哪個鄉鎮市區 → [縣市, 鄉鎮]；找不到回傳 null
 function townOf(lat, lon) {
@@ -837,6 +855,8 @@ function townOf(lat, lon) {
 const locName  = d => (d['採集地'] || '').replace(/\s+/g, ' ').trim();
 // 地點簡稱：去掉括號內的地址、開頭的縣市名，只留第一段（「花蓮縣 美崙溪 堤防邊」→「美崙溪」）
 const shortLoc = n => (n.replace(/[（(].*$/, '').replace(/^\S{2}[縣市]\s+/, '').trim().split(' ')[0] || n).slice(0, 14);
+// 「地點」選單用的名稱：去掉括號內的地址與開頭縣市名，保留描述（「沙婆噹 上游河道邊」）
+const siteLabel = n => (n.replace(/\s*[（(][^）)]*[）)]?/g, ' ').replace(/^\S{2}[縣市]\s+/, '').replace(/\s+/g, ' ').trim() || n).slice(0, 20);
 
 function buildLocGroups() {
   LOC.groups.clear();
@@ -861,6 +881,44 @@ function buildLocGroups() {
     if (!LOC.groups.has(id)) LOC.groups.set(id, { county: '', short: shortLoc(nm), label: shortLoc(nm) + '（無座標）' });
     d._loc = id;
   });
+  // 地點：有座標的以座標為單位（名稱取該座標最常見的寫法），沒有座標的以名稱為單位
+  LOC.sites.clear();
+  const tally = new Map();
+  DATA.forEach(d => {
+    const k = geoKey(d), nm = locName(d);
+    d._site = k ? 'g:' + k : (nm ? 'n:' + nm : '');
+    if (!d._site) return;
+    if (!tally.has(d._site)) tally.set(d._site, { loc: d._loc, names: new Map() });
+    const t = tally.get(d._site).names; if (nm) t.set(nm, (t.get(nm) || 0) + 1);
+  });
+  const used = new Map();
+  tally.forEach((v, id) => {
+    const top = [...v.names.entries()].sort((a, b) => b[1] - a[1])[0];
+    let name = top ? siteLabel(top[0]) : '（未填名稱）';
+    const key = v.loc + '|' + name, n = (used.get(key) || 0) + 1; used.set(key, n);
+    if (n > 1) name += ` #${n}`;                 // 同鄉鎮同名但座標不同 → 加編號區分
+    LOC.sites.set(id, { name, loc: v.loc });
+  });
+}
+
+// 地點下拉：已選鄉鎮時直接列出；沒選時依鄉鎮分段（順序同鄉鎮選單）
+function fillSites(counts, keep, flat) {
+  const order = [...localityFilter.querySelectorAll('option')].map(o => o.value);
+  const rank = loc => { const i = order.indexOf(loc); return i < 0 ? 999 : i; };
+  const items = [...counts.keys()].map(id => ({ id, s: LOC.sites.get(id) })).filter(x => x.s)
+    .sort((a, b) => rank(a.s.loc) - rank(b.s.loc) || a.s.name.localeCompare(b.s.name, 'zh-Hant'));
+  siteFilter.innerHTML = '<option value="">全部地點</option>';
+  let og = null, cur = null;
+  items.forEach(({ id, s }) => {
+    if (!flat && s.loc !== cur) {
+      cur = s.loc; og = document.createElement('optgroup');
+      og.label = LOC.groups.get(s.loc)?.label || '其他'; siteFilter.appendChild(og);
+    }
+    const opt = document.createElement('option');
+    opt.value = id; opt.textContent = counts.get(id) ? `${s.name}（${counts.get(id)}）` : s.name;
+    (flat ? siteFilter : og).appendChild(opt);
+  });
+  siteFilter.value = keep || '';
 }
 
 // 採集地下拉：依縣市分段（北→南、東部、離島，最後是沒有座標的），段內依名稱排序，後面附隻數
@@ -872,7 +930,7 @@ function fillLocality(counts, keep) {
   [...counts.keys()].map(id => ({ id, g: LOC.groups.get(id) })).filter(x => x.g)
     .sort((a, b) => rank(a.g.county) - rank(b.g.county) || a.g.short.localeCompare(b.g.short, 'zh-Hant'))
     .forEach(x => { const c = x.g.county || '沒有座標'; (byCounty.get(c) || byCounty.set(c, []).get(c)).push(x); });
-  localityFilter.innerHTML = '<option value="">全部採集地</option>';
+  localityFilter.innerHTML = '<option value="">全部鄉鎮</option>';
   byCounty.forEach((items, county) => {
     const og = document.createElement('optgroup'); og.label = county;
     items.forEach(({ id, g }) => {
@@ -954,7 +1012,7 @@ function fitAll() {
 
 function pickSite(key) {
   MAP.pick = key;
-  if (key) localityFilter.value = '';   // 地圖選取時，取消下拉的採集地
+  if (key) { localityFilter.value = ''; siteFilter.value = ''; }   // 地圖選取時，取消下拉的採集地
   renderGrid();
 }
 
