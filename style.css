@@ -801,6 +801,7 @@
     }
     .map-tip b { color: #e9b949; font-weight: 500; margin-left: 0.5em; }
     .map-tip.leaflet-tooltip-top::before { border-top-color: #444; }
+    .map-tip small { display: block; margin-top: 0.15rem; color: #9aa; font-size: 0.72rem; }
     .map-chip {
       margin-left: 0.8rem; background: rgba(233,185,73,0.12); color: #f0d48a;
       border: 1px solid rgba(233,185,73,0.45); border-radius: 999px;
