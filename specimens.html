@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=20261207-4">
+  <link rel="stylesheet" href="style.css?v=20261207-5">
 </head>
 <body>
 
@@ -180,6 +180,8 @@
 <script src="lastupdated.js"></script>
 <script src="lib/leaflet/leaflet.js"></script>
 <script src="lib/taiwan-lines.js"></script>
+<script src="lib/wing-key-data.js"></script>
+<script src="lib/species-notes.js"></script>
 <script src="lib/wing-key.js"></script>
 <script>
 'use strict';
@@ -1000,6 +1002,17 @@ function sciHtml(info) {
   return `<i>${escapeHtml(info.genus)}</i>${info.subgenus ? ` (<i>${escapeHtml(info.subgenus)}</i>)` : ''} <i>${escapeHtml(info.species)}</i>`;
 }
 
+// 自己寫的物種介紹（lib/species-notes.js，用維護工具的網頁編輯器修改）；鍵為「屬 種名」，不含「?」
+function speciesNote(key) {
+  const N = window.SPECIES_NOTES || {};
+  return N[(key || '').replace(/\?/g, '').trim()] || {};
+}
+// 純文字 → HTML：空一行分段、換行保留、*斜體*（學名用）
+function richText(t) {
+  return String(t).trim().split(/\n\s*\n/).map(p =>
+    `<p>${escapeHtml(p).replace(/\*([^*\n]+)\*/g, '<i>$1</i>').replace(/\n/g, '<br>')}</p>`).join('');
+}
+
 // 選了某個種 → 表格上方出現這個種的介紹
 function renderSpeciesPanel(f) {
   if (!f.sp || SPECIES_VIEW) { speciesPanel.hidden = true; return; }
@@ -1008,13 +1021,15 @@ function renderSpeciesPanel(f) {
   const sexTxt = [...info.sexes.entries()].map(([s, n]) => `${escapeHtml(s)} ${n}`).join('　');
   const period = info.first ? (info.first === info.last ? info.first : `${info.first} – ${info.last}`) : '';
   const traits = (window.WING_KEY && WING_KEY.describe) ? WING_KEY.describe(f.sp) : '';
-  const row = (k, v) => v ? `<div class="sp-row"><span>${k}</span><p>${v}</p></div>` : '';
+  const note = speciesNote(f.sp);
+  const row = (k, v) => v ? `<div class="sp-row"><span>${k}</span><div>${v}</div></div>` : '';
   speciesPanel.innerHTML = `
     <div class="sp-cover">${info.cover ? `<img alt="">` : '🦟'}</div>
     <div class="sp-main">
       <p class="sp-kicker">SPECIES · 物種介紹</p>
       <h2>${escapeHtml(info.zh || info.species)}</h2>
       <p class="sp-sci">${sciHtml(info)}</p>
+      ${note.intro ? `<div class="sp-intro">${richText(note.intro)}</div>` : ''}
       <div class="sp-rows">
         ${row('種群', info.group ? escapeHtml(info.group) : '')}
         ${row('標本', `<b>${info.rows.length}</b> 隻${sexTxt ? `（${sexTxt}）` : ''}`)}
@@ -1023,6 +1038,7 @@ function renderSpeciesPanel(f) {
         ${row('寄主', info.hosts.map(escapeHtml).join('、'))}
         ${row('翅斑特徵', traits)}
         ${row('外部資料庫', externalLinks(info.genus, info.species))}
+        ${row('參考文獻', note.refs ? richText(note.refs) : '')}
       </div>
       <button type="button" class="copy-link sp-copy">🔗 複製這個物種的連結</button>
     </div>`;

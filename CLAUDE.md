@@ -9,8 +9,10 @@
 ## 檔案
 
 ```
-index.html / specimens.html   認識庫蠓／標本影像
+index.html / specimens.html / key.html   認識庫蠓／標本影像／翅斑檢索
 style.css             各頁共用樣式
+lib/species-notes.js  物種介紹自訂文字（網頁編輯器「物種介紹／翅斑」寫入）
+lib/wing-key-data.js  翅斑檢索資料（同上；lib/wing-key.js 為程式）
 intro.js              認識庫蠓頁的互動（目錄、學名連結、文獻連結；網頁編輯器開啟時不作用）
 images/               標本圖片（每標本一個子資料夾，≤200KB PNG）
 thumbs/               網頁小縮圖（維護工具自動由 images/ 產生，長邊 480px JPG；勿手動改）
@@ -34,7 +36,8 @@ RAW image/            原始照片（不上傳 git）
 
 只改標本資料：直接改 Google Sheets，線上版自動更新。
 改網頁文字／插圖：維護工具第 4 步，或 `python page_editor.py`（本機 127.0.0.1:8090），在瀏覽器點文字直接改、存回 HTML；
-備份在 `editor_backups/`（不上傳 git）。編輯器只在本機注入，線上網站不載入 `editor/`。
+備份在 `editor_backups/`（不上傳 git）。
+物種介紹文字、翅斑檢索題目／特徵：網頁編輯器下方「🦟 物種介紹／翅斑」（editor/species.html）。編輯器只在本機注入，線上網站不載入 `editor/`。
 本機預覽：雙擊 `index.html`，或 `launch.bat`（localhost:8080）。
 
 ## 注意事項

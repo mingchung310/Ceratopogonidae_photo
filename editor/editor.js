@@ -284,10 +284,16 @@
   const discardBtn = $('button', { type: 'button', textContent: '↩ 放棄修改' });
   const helpBtn = $('button', { type: 'button', textContent: '？說明' });
   const quitBtn = $('button', { type: 'button', className: 'ped-danger', textContent: '⏻ 結束編輯器' });
+  const spBtn = $('button', { type: 'button', textContent: '🦟 物種介紹／翅斑', title: '編輯物種介紹文字與翅斑檢索資料' });
   bar.append(
     $('span', { className: 'ped-badge', textContent: '✏️ 編輯模式 · ' + CFG.file }),
-    statusEl, saveBtn, modeBtn, discardBtn, helpBtn, quitBtn,
+    statusEl, saveBtn, modeBtn, discardBtn, spBtn, helpBtn, quitBtn,
   );
+  spBtn.onclick = () => {
+    if (refreshStatus() && !confirm('這一頁還有修改沒有儲存，確定要離開嗎？')) return;
+    window.removeEventListener('beforeunload', beforeUnload);
+    location.href = '/__editor__/species.html';
+  };
   const help = $('div', { className: 'ped-ui ped-help', innerHTML: `
     <b>怎麼用</b>
     <ul>
@@ -301,6 +307,7 @@
       <li>改好之後，打開維護工具按「同步到 GitHub」，網站約 1～2 分鐘後更新。</li>
       <li>編輯完按「⏻ 結束編輯器」關閉（直接關分頁，幾分鐘後也會自動關閉）。</li>
       <li>標本資料（名稱、採集資訊等）來自 Google Sheets，請到 Sheets 修改。</li>
+      <li>物種介紹文字、翅斑檢索的題目和特徵：按「🦟 物種介紹／翅斑」。</li>
     </ul>` });
   const toastEl = $('div', { className: 'ped-ui ped-toast' });
   let toastTimer;

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>編輯物種介紹／翅斑</title>
+<link rel="stylesheet" href="/__editor__/editor.css">
+<style>
+  body { margin: 0; background: #0b111b; color: #d6dee8; font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; font-size: 15px; }
+  header { position: sticky; top: 0; z-index: 5; background: #101926; border-bottom: 1px solid #22d3ee55; display: flex; align-items: center; gap: 10px; padding: 10px 18px; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0 12px 0 0; color: #fff; font-weight: normal; }
+  .tabs button, .btn { font: inherit; font-size: 14px; padding: 6px 14px; border: 1px solid #2c3d52; background: #16212f; color: #d6dee8; cursor: pointer; border-radius: 4px; }
+  .tabs button.on { border-color: #22d3ee; color: #67e8f9; }
+  .btn:hover, .tabs button:hover { border-color: #22d3ee; }
+  .btn.primary { background: #22d3ee; color: #04121a; border-color: #22d3ee; font-weight: bold; }
+  .btn.danger { color: #fca5a5; }
+  .btn.small { font-size: 12px; padding: 3px 8px; }
+  .grow { flex: 1; }
+  #status { font-size: 13px; color: #fbbf24; }
+  main { max-width: 1200px; margin: 0 auto; padding: 18px; }
+  .note { color: #8aa0b8; font-size: 13px; line-height: 1.8; margin: 0 0 14px; }
+  .two { display: grid; grid-template-columns: 280px 1fr; gap: 18px; align-items: start; }
+  .list { border: 1px solid #22303f; max-height: calc(100vh - 150px); overflow-y: auto; position: sticky; top: 70px; }
+  .list button { display: block; width: 100%; text-align: left; font: inherit; font-size: 14px; background: none; border: none; border-bottom: 1px solid #1a2633; color: #c8d3df; padding: 8px 10px; cursor: pointer; }
+  .list button small { display: block; color: #7d8ea3; font-style: italic; font-size: 12px; }
+  .list button.on { background: #22d3ee22; color: #fff; }
+  .list button .dot { color: #22d3ee; float: right; }
+  label.f { display: block; margin: 14px 0 4px; color: #9fb3c8; font-size: 13px; }
+  textarea, input[type=text], select { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; background: #070b12; color: #e6edf5; border: 1px solid #2c3d52; padding: 8px; border-radius: 4px; }
+  textarea { min-height: 220px; line-height: 1.8; resize: vertical; }
+  textarea.short { min-height: 90px; }
+  h2 { font-size: 16px; color: #fff; font-weight: normal; margin: 26px 0 8px; border-left: 3px solid #22d3ee; padding-left: 8px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #22303f; padding: 5px 6px; text-align: left; vertical-align: top; font-size: 13px; }
+  th { background: #101926; color: #9fb3c8; font-weight: normal; }
+  td input[type=text], td select { padding: 4px 6px; font-size: 13px; }
+  .q { border: 1px solid #22303f; padding: 12px; margin-bottom: 14px; background: #0d1520; }
+  .q-head { display: grid; grid-template-columns: 1fr 1fr 150px auto; gap: 8px; align-items: end; }
+  .q-head label { font-size: 12px; color: #9fb3c8; }
+  .opts { margin-top: 10px; }
+  .opt { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .opt .btn { flex-shrink: 0; white-space: nowrap; }
+  .opt b { color: #22d3ee; width: 1.6em; text-align: center; }
+  .matrix { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 12px; }
+  .matrix label { display: grid; grid-template-columns: 7em 1fr; gap: 6px; align-items: center; font-size: 13px; }
+  .row-actions { display: flex; gap: 6px; margin-top: 8px; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1e2740; border: 1px solid #22d3ee; padding: 10px 18px; display: none; z-index: 10; }
+  #toast.bad { border-color: #f87171; color: #fecaca; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🦟 物種介紹／翅斑</h1>
+  <div class="tabs"><button type="button" data-tab="intro" class="on">物種介紹</button> <button type="button" data-tab="key">翅斑檢索</button></div>
+  <span class="grow"></span>
+  <span id="status"></span>
+  <button type="button" class="btn primary" id="saveBtn">💾 儲存</button>
+  <a class="btn" href="/specimens.html" id="backBtn">← 回到網頁編輯</a>
+</header>
+<main>
+  <section id="tab-intro">
+    <p class="note">左邊選一個種，右邊寫介紹。空一行就是新段落；學名前後加星號會變斜體，例如 *Culicoides arakawae*。
+      寫好按「儲存」，再到維護工具按「同步到 GitHub」，網站上「標本影像 → 物種一覽」點進去就會看到。</p>
+    <div class="two">
+      <div class="list" id="spList"></div>
+      <div id="spForm"></div>
+    </div>
+  </section>
+  <section id="tab-key" hidden>
+    <p class="note">這裡改「翅斑檢索」分頁的內容。「代號」是種小名（小寫英文），要和試算表的 Species 欄一樣，網站才找得到它的照片。
+      每一題下面替每個種選一個答案；選「未定」的種不會因為那一題被排除。</p>
+    <h2>收錄的種</h2>
+    <table id="spTable"></table>
+    <div class="row-actions"><button type="button" class="btn small" id="addSp">＋ 新增一個種</button></div>
+    <h2>各種的翅斑描述（顯示在物種介紹和檢索結果）</h2>
+    <div class="two">
+      <div class="list" id="noteList"></div>
+      <div id="noteForm"></div>
+    </div>
+    <h2>檢索題目</h2>
+    <div id="qList"></div>
+    <div class="row-actions"><button type="button" class="btn small" id="addQ">＋ 新增一題</button></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>window.__ED_TOKEN__ = "__TOKEN__";</script>
+<script src="/data.js"></script>
+<script src="/__editor__/species-editor.js"></script>
+</body>
+</html>

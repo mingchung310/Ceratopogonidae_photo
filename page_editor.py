@@ -9,6 +9,7 @@
 - 只在本機執行（127.0.0.1），不對外開放
 - 每次儲存前，原檔會先備份到 editor_backups/
 - 由 data.js（Google Sheets）產生的標本資料不在這裡改
+- 「物種介紹／翅斑」頁（/__editor__/species.html）改 lib/species-notes.js 與 lib/wing-key-data.js
 - 只需 Python 3；有安裝 Pillow 時，換圖會自動縮小過大的照片
 """
 
@@ -263,6 +264,51 @@ def save_upload(name: str, data: bytes) -> str:
     return target.relative_to(BASE).as_posix()
 
 
+# ── 物種介紹／翅斑資料（lib/*.js，內容是 window.X = {JSON};）────────────────
+
+DATA_FILES = {
+    "species-notes": ("lib/species-notes.js", "SPECIES_NOTES",
+                      "// 物種介紹的自訂文字。請用維護工具的「網頁編輯器 → 物種介紹／翅斑」修改；這個檔案由編輯器自動寫入。"),
+    "wing-key-data": ("lib/wing-key-data.js", "WING_KEY_DATA",
+                      "// 翅斑檢索的資料。請用維護工具的「網頁編輯器 → 物種介紹／翅斑」修改；這個檔案由編輯器自動寫入。"),
+}
+
+
+def read_data_file(key):
+    rel, var, _ = DATA_FILES[key]
+    f = BASE / rel
+    if not f.is_file():
+        return {}, ""
+    raw = f.read_bytes()
+    text = raw.decode("utf-8")
+    m = re.search(r"window\." + var + r"\s*=\s*", text)
+    if not m:
+        raise EditError(f"{rel} 的格式看不懂")
+    body = text[m.end():].strip()
+    if body.endswith(";"):
+        body = body[:-1]
+    return json.loads(body), file_hash(raw)
+
+
+def write_data_file(key, data, expected_hash):
+    rel, var, comment = DATA_FILES[key]
+    f = BASE / rel
+    if f.is_file() and file_hash(f.read_bytes()) != expected_hash:
+        raise EditError(f"{rel} 在您編輯期間被改過了。請重新整理頁面後再改一次。")
+    if not isinstance(data, dict):
+        raise EditError("資料格式不正確")
+    if f.is_file():
+        BACKUP_DIR.mkdir(exist_ok=True)
+        stamp_ = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        shutil.copy2(f, BACKUP_DIR / f"{f.stem}_{stamp_}.js")
+    out = (comment + "\nwindow." + var + " = "
+           + json.dumps(data, ensure_ascii=False, indent=1) + ";\n").encode("utf-8")
+    f.parent.mkdir(exist_ok=True)
+    f.write_bytes(out)
+    log(f"[{datetime.datetime.now():%H:%M:%S}] 已儲存 {rel}（備份於 editor_backups/）")
+    return file_hash(out)
+
+
 # ── 網頁伺服器 ────────────────────────────────────────────────────────────────
 
 def html_target(url_path: str):
@@ -308,9 +354,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path.startswith("/__editor__/"):
             name = path[len("/__editor__/"):]
             f = EDITOR_DIR / name
-            if name in ("editor.js", "editor.css") and f.is_file():
+            if name in ("editor.js", "editor.css", "species-editor.js") and f.is_file():
                 ctype = "text/javascript" if name.endswith(".js") else "text/css"
                 return self._send(200, f.read_bytes(), ctype + "; charset=utf-8")
+            if name == "species.html" and f.is_file():
+                # 物種介紹／翅斑編輯頁：把通行碼放進頁面，儲存時才能通過檢查
+                page = f.read_text(encoding="utf-8").replace("__TOKEN__", TOKEN)
+                return self._send(200, page.encode("utf-8"), "text/html; charset=utf-8")
             return self._send(404, b"not found", "text/plain")
         target = html_target(self.path)
         if target is None:
@@ -340,6 +390,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             body = json.loads(self.rfile.read(length).decode("utf-8"))
             if self.path == "/__editor__/save":
                 return self._json(200, self._save(body))
+            if self.path == "/__editor__/load-data":
+                out = {}
+                for key in DATA_FILES:
+                    data, h = read_data_file(key)
+                    out[key] = {"data": data, "hash": h}
+                return self._json(200, out)
+            if self.path == "/__editor__/save-data":
+                hashes = {}
+                for key, item in body.get("files", {}).items():
+                    if key not in DATA_FILES:
+                        raise EditError("不認得的資料檔")
+                    hashes[key] = write_data_file(key, item.get("data"), item.get("hash", ""))
+                return self._json(200, {"ok": True, "hashes": hashes})
             if self.path == "/__editor__/quit":
                 threading.Thread(target=_server.shutdown, daemon=True).start()
                 return self._json(200, {"ok": True})
