@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=20261207-6">
+  <link rel="stylesheet" href="style.css?v=20261207-5">
 </head>
 <body>
 
@@ -328,6 +328,7 @@ function currentFilters() {
     sp:  speciesFilter.value,
     gen: genderFilter.value,
     loc: localityFilter.value,
+    geo: MAP.pick,
   };
 }
 
@@ -340,6 +341,7 @@ function rowMatches(d, f, ignore) {
   if (ignore !== 'sp'  && f.sp  && `${d.category} ${d.species}` !== f.sp) return false;
   if (ignore !== 'gen' && f.gen && d._sex !== f.gen) return false;
   if (ignore !== 'loc' && f.loc && d._loc !== f.loc) return false;
+  if (ignore !== 'geo' && f.geo && geoKey(d) !== f.geo) return false;
   return true;
 }
 
@@ -357,7 +359,7 @@ function refreshFilterOptions() {
         label: d._zh ? `${d._zh}（${d.category} ${d.species}）` : `${d.category} ${d.species}` }
     : ''), '全部種', f.sp);
   fillSelect(genderFilter,   DATA.filter(d => rowMatches(d, f, 'gen')).map(d => d._sex),          '全部性別', f.gen);
-  // 採集地：5 公里內的地點合成一組（見下方「採集地分組」），選項後面附上隻數
+  // 採集地：依鄉鎮分組（見下方「採集地篩選的分組」），選項後面附上隻數
   const locN = new Map();
   DATA.forEach(d => { if (d._loc && rowMatches(d, f, 'loc')) locN.set(d._loc, (locN.get(d._loc) || 0) + 1); });
   if (f.loc && !locN.has(f.loc)) locN.set(f.loc, 0);   // 目前選的採集地和其他條件已無交集：仍保留選取
@@ -394,12 +396,12 @@ function renderGrid() {
   const f = currentFilters();
   const filtered = sortRows(DATA.filter(d => rowMatches(d, f, null)));
 
-  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc));
+  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc || f.geo));
   resultsInfo.innerHTML = `共<b>${filtered.length}</b>筆`;
-  if (f.loc) {
+  if (f.geo) {
     const chip = document.createElement('button');
-    chip.type = 'button'; chip.className = 'map-chip'; chip.title = '取消採集地的選取';
-    chip.textContent = `📍 ${LOC.groups.get(f.loc)?.label || '採集地'}  ✕`;
+    chip.type = 'button'; chip.className = 'map-chip'; chip.title = '取消地圖上的選取';
+    chip.textContent = `📍 ${MAP.sites.get(f.geo)?.name || '地圖選取'}  ✕`;
     chip.addEventListener('click', () => pickSite(''));
     resultsInfo.appendChild(chip);
   }
@@ -466,7 +468,7 @@ function renderStats() {
   const uniq = arr => new Set(arr.filter(Boolean)).size;
   countUp($id('statSpecimens'), DATA.length);
   countUp($id('statSpecies'),   uniq(DATA.map(d => d.species ? `${d.category} ${d.species}` : '')));
-  countUp($id('statSites'),     LOC.groups.size);   // 採集地以 5 公里分組計算
+  countUp($id('statSites'),     LOC.groups.size);   // 採集地以鄉鎮計算（和篩選選單一致）
   countUp($id('statPhotos'),    DATA.reduce((n, d) => n + getImages(d).length, 0));
   $id('specStats').hidden = false;
 }
@@ -794,6 +796,7 @@ const FILTERS = [categoryFilter, subgenusFilter, speciesFilter, genderFilter, lo
 sortSelect.addEventListener('change', renderGrid);
 searchInput.addEventListener('input', renderGrid);
 FILTERS.forEach(el => el.addEventListener('change', () => {
+  if (el === localityFilter) MAP.pick = '';   // 下拉選採集地時，取消地圖上的選取
   // 換了屬，而原本選的亞屬不屬於新選的屬 → 取消亞屬選擇
   if (el === categoryFilter && subgenusFilter.value && categoryFilter.value &&
       !subgenusFilter.value.startsWith(categoryFilter.value + '|')) subgenusFilter.value = '';
@@ -804,25 +807,18 @@ FILTERS.forEach(el => el.addEventListener('change', () => {
 clearBtn.addEventListener('click', () => {
   searchInput.value = '';
   FILTERS.forEach(el => { el.value = ''; });
+  MAP.pick = '';
   renderGrid();
   syncSpeciesHash();
 });
 
-// ── 採集地分組 ──────────────────────────────────────────────────────
-//    「採集地」篩選以 5 公里為單位：有座標的採集點，彼此距離都在 5 公里內的合成一組
-//    （由近到遠逐步合併，組內任兩點不超過 5 公里，所以不會一路串連到很遠）。
-//    組名＝所在鄉鎮（lib/taiwan-towns.js 判斷）＋標本最多的地點名稱，例如「新北市林口區・B場 等 3 處」。
-//    沒有座標、但有填採集地名稱的標本，依名稱分組；名稱和某個有座標的地點相同時併入該組。
-const LOC_KM = 5;
-const LOC = { groups: new Map(), pointGroup: new Map() };   // 組 id → {label, points}；採集點 → 組 id
+// ── 採集地篩選的分組（只影響「採集地」下拉選單；地圖仍是每個座標一個點）────────
+//    有座標的標本依座標所在的鄉鎮市區分組（lib/taiwan-towns.js，射線法判斷），
+//    下拉依縣市分段，例如「新北市」底下的「林口區（56）」。
+//    沒有座標、但有填採集地名稱的標本：名稱和某個有座標的地點相同時併入該鄉鎮，否則依名稱自成一項。
+const LOC = { groups: new Map() };   // 組 id → { county, short, label }
 
-function kmBetween(a, b) {
-  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h));
-}
-
-// 點落在哪個鄉鎮市區（射線法）→ [縣市, 鄉鎮]；找不到回傳 null
+// 點落在哪個鄉鎮市區 → [縣市, 鄉鎮]；找不到回傳 null
 function townOf(lat, lon) {
   const inRing = ring => {
     let inside = false;
@@ -842,7 +838,32 @@ const locName  = d => (d['採集地'] || '').replace(/\s+/g, ' ').trim();
 // 地點簡稱：去掉括號內的地址、開頭的縣市名，只留第一段（「花蓮縣 美崙溪 堤防邊」→「美崙溪」）
 const shortLoc = n => (n.replace(/[（(].*$/, '').replace(/^\S{2}[縣市]\s+/, '').trim().split(' ')[0] || n).slice(0, 14);
 
-// 採集地下拉：依縣市分段（北→南、東部、離島，最後是沒有座標的），段內依名稱排序
+function buildLocGroups() {
+  LOC.groups.clear();
+  const nameToGroup = new Map(), townCache = new Map();
+  DATA.forEach(d => {
+    const k = geoKey(d); if (!k) return;
+    if (!townCache.has(k)) townCache.set(k, townOf(d._lat, d._lon));
+    const t = townCache.get(k);
+    const id = t ? `t:${t[0]}|${t[1]}` : 'p:' + k;           // 海上或圖資外的點：自成一項
+    if (!LOC.groups.has(id)) LOC.groups.set(id, t
+      ? { county: t[0], short: t[1], label: t[0] + t[1] }
+      : { county: '', short: shortLoc(locName(d) || k), label: shortLoc(locName(d) || k) });
+    d._loc = id;
+    const nm = locName(d); if (nm) nameToGroup.set(nm, id);
+  });
+  DATA.forEach(d => {
+    if (geoKey(d)) return;
+    const nm = locName(d);
+    if (!nm) { d._loc = ''; return; }
+    if (nameToGroup.has(nm)) { d._loc = nameToGroup.get(nm); return; }
+    const id = 'n:' + nm;
+    if (!LOC.groups.has(id)) LOC.groups.set(id, { county: '', short: shortLoc(nm), label: shortLoc(nm) + '（無座標）' });
+    d._loc = id;
+  });
+}
+
+// 採集地下拉：依縣市分段（北→南、東部、離島，最後是沒有座標的），段內依名稱排序，後面附隻數
 const COUNTY_ORDER = ['基隆市','臺北市','新北市','桃園市','新竹市','新竹縣','苗栗縣','臺中市','彰化縣','南投縣','雲林縣',
   '嘉義市','嘉義縣','臺南市','高雄市','屏東縣','宜蘭縣','花蓮縣','臺東縣','澎湖縣','金門縣','連江縣'];
 function fillLocality(counts, keep) {
@@ -864,63 +885,11 @@ function fillLocality(counts, keep) {
   localityFilter.value = keep || '';
 }
 
-function buildLocGroups() {
-  LOC.groups.clear(); LOC.pointGroup.clear();
-  // 1. 有座標的採集點
-  const pts = new Map();
-  DATA.forEach(d => {
-    const k = geoKey(d); if (!k) return;
-    if (!pts.has(k)) pts.set(k, { k, lat: d._lat, lon: d._lon, n: 0, names: new Map() });
-    const p = pts.get(k); p.n++;
-    const nm = locName(d); if (nm) p.names.set(nm, (p.names.get(nm) || 0) + 1);
-  });
-  // 2. 由近到遠合併，合併後組內任兩點都不超過 5 公里
-  const clusters = [...pts.values()].map(p => [p]);
-  const span = (a, b) => { let m = 0; for (const p of a) for (const q of b) m = Math.max(m, kmBetween(p, q)); return m; };
-  for (;;) {
-    let best = null;
-    for (let i = 0; i < clusters.length; i++)
-      for (let j = i + 1; j < clusters.length; j++) {
-        const s = span(clusters[i], clusters[j]);
-        if (s <= LOC_KM && (!best || s < best[0])) best = [s, i, j];
-      }
-    if (!best) break;
-    clusters[best[1]] = clusters[best[1]].concat(clusters[best[2]]);
-    clusters.splice(best[2], 1);
-  }
-  // 3. 組名：所在鄉鎮＋標本最多的地點（多個地點時加「等 N 處」）
-  const nameToGroup = new Map();
-  const top = m => [...m.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
-  clusters.forEach(c => {
-    const id = 'g:' + c.map(p => p.k).sort()[0];          // 用組內第一個座標當 id，資料不變時 id 不變
-    const towns = new Map(), names = new Map();
-    c.forEach(p => {
-      const t = townOf(p.lat, p.lon); if (t) towns.set(t.join('|'), (towns.get(t.join('|')) || 0) + p.n);
-      p.names.forEach((n, nm) => { const s = shortLoc(nm); names.set(s, (names.get(s) || 0) + n); nameToGroup.set(nm, id); });
-      LOC.pointGroup.set(p.k, id);
-    });
-    const [county = '', town = ''] = (top(towns)[0] || '').split('|'), ns = top(names);
-    const site = ns.length ? ns[0] + (ns.length > 1 ? ` 等 ${ns.length} 處` : '') : `${c.length} 個採集點`;
-    LOC.groups.set(id, { county, short: town ? `${town}・${site}` : site,
-      label: town ? `${county}${town}・${site}` : site, points: c.map(p => p.k) });
-  });
-  // 4. 每筆標本標上所屬的組；沒有座標的依名稱
-  DATA.forEach(d => {
-    const k = geoKey(d), nm = locName(d);
-    if (k) { d._loc = LOC.pointGroup.get(k); return; }
-    if (!nm) { d._loc = ''; return; }
-    if (nameToGroup.has(nm)) { d._loc = nameToGroup.get(nm); return; }
-    const id = 'n:' + nm;
-    if (!LOC.groups.has(id)) LOC.groups.set(id, { county: '', short: shortLoc(nm), label: shortLoc(nm) + '（無座標）', points: [] });
-    d._loc = id;
-  });
-}
-
 // ── 採集地地圖 ──────────────────────────────────────────────────────
 //    座標來自 Google Sheets 的 LATDD / LONDD 欄。同一座標（四捨五入到小數第 4 位，約 10 公尺）
-//    視為同一個採集點；點越大代表標本越多。點一下 → 選取該點所屬的採集地分組（5 公里內），再點一次取消。
+//    視為同一個採集點；點越大代表標本越多。點一下 → 只顯示該點的標本，再點一次取消。
 //    地圖會跟著其他篩選條件更新（例如選了某個屬，只顯示有該屬標本的採集點）。
-const MAP = { map: null, layer: null, sites: new Map(), fitted: false, markers: new Map() };
+const MAP = { map: null, layer: null, pick: '', sites: new Map(), fitted: false, markers: new Map() };
 const mapPanel  = $id('mapPanel');
 const mapToggle = $id('mapToggle');
 const mapNote   = $id('mapNote');
@@ -983,20 +952,16 @@ function fitAll() {
   MAP.baseZoom = MAP.map.getZoom();
 }
 
-// 選取（或取消）一個採集地分組；地圖上的點和下拉選單共用同一個選取
-function pickSite(id) {
-  localityFilter.value = id;
-  if (localityFilter.value !== id) {      // 選單裡還沒有這個選項 → 先補上
-    const opt = document.createElement('option'); opt.value = id; opt.textContent = LOC.groups.get(id)?.short || id;
-    localityFilter.appendChild(opt); localityFilter.value = id;
-  }
+function pickSite(key) {
+  MAP.pick = key;
+  if (key) localityFilter.value = '';   // 地圖選取時，取消下拉的採集地
   renderGrid();
 }
 
 function renderMap(f) {
   if (!MAP.map) return;
-  // 依「其他篩選條件」統計每個採集點的標本數（選了採集地時只把該組標亮，不隱藏其他點）
-  const rows = DATA.filter(d => rowMatches(d, f, 'loc'));
+  // 依「其他篩選條件」統計每個採集點的標本數
+  const rows = DATA.filter(d => rowMatches(d, f, 'geo'));
   const counts = new Map();
   let noGeo = 0;
   rows.forEach(d => {
@@ -1022,20 +987,18 @@ function renderMap(f) {
 
   MAP.layer.clearLayers();
   MAP.markers.clear();
-  const inPick = k => !!f.loc && LOC.pointGroup.get(k) === f.loc;
-  const keys = [...counts.keys()].sort((a, b) => inPick(a) - inPick(b) || counts.get(b) - counts.get(a));   // 大點先畫、小點與選取的點在上層
+  const keys = [...counts.keys()].sort((a, b) => (a === f.geo) - (b === f.geo) || counts.get(b) - counts.get(a));   // 大點先畫、小點與選取的點在上層
   const small = window.innerWidth <= 700;
   keys.forEach(k => {
-    const s = MAP.sites.get(k), n = counts.get(k), on = inPick(k), gid = LOC.pointGroup.get(k), g = LOC.groups.get(gid);
+    const s = MAP.sites.get(k), n = counts.get(k), on = k === f.geo;
     const m = L.circleMarker([s.lat, s.lon], {
       radius: small ? 3.5 + Math.sqrt(n) * 1.4 : 5 + Math.sqrt(n) * 2.2,
       color: on ? '#fff' : themeColor('--map-dot-line', 'rgba(255,255,255,0.85)'), weight: on ? 2.5 : 1,
       fillColor: themeColor('--map-dot', '#d9a441'), fillOpacity: on ? 0.95 : 0.6,
       className: 'map-dot',
     });
-    m.bindTooltip(`${escapeHtml(s.name)}<b>${n} 隻</b>${g && g.points.length > 1 ? `<small>同組：${escapeHtml(g.label)}</small>` : ''}`,
-      { className: 'map-tip', direction: 'top', offset: [0, -4] });
-    m.on('click', () => pickSite(on ? '' : gid));
+    m.bindTooltip(`${escapeHtml(s.name)}<b>${n} 隻</b>`, { className: 'map-tip', direction: 'top', offset: [0, -4] });
+    m.on('click', () => pickSite(on ? '' : k));
     if (CAN_HOVER) {            // 滑過採集點 → 該地點的標本方塊發光
       m.on('mouseover', () => linkCards(k, true));
       m.on('mouseout',  () => linkCards(k, false));
@@ -1047,7 +1010,7 @@ function renderMap(f) {
   });
 
   const total = keys.length;
-  mapNote.textContent = (total ? `${total} 個採集點 · 點一下看該點 5 公里內的標本` : '目前條件下沒有可標在地圖上的標本')
+  mapNote.textContent = (total ? `${total} 個採集點 · 點一下只看該地點的標本` : '目前條件下沒有可標在地圖上的標本')
     + (noGeo ? ` · 另有 ${noGeo} 隻沒有座標，未標在地圖上` : '');
 }
 
@@ -1210,6 +1173,7 @@ function setSpeciesView(on) {
 function openSpecies(key) {
   searchInput.value = '';                        // 看物種時先清掉其他條件，才看得到這個種的全部標本
   FILTERS.forEach(el => { el.value = ''; });
+  MAP.pick = '';
   SPECIES_VIEW = false;
   speciesToggle.classList.remove('on');
   speciesToggle.setAttribute('aria-pressed', false);
