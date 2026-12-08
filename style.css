@@ -1442,6 +1442,7 @@
     .fund-list span { display: block; }
     .fund-agency { font-size: 0.76rem; color: var(--accent-text); letter-spacing: 0.06em; }
     .fund-title { color: var(--text); }
+    .fund-sub { color: var(--text); font-size: 0.84rem; opacity: 0.85; }
     .fund-no { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); word-break: break-word; }
 
     @media (prefers-reduced-motion: reduce) {
