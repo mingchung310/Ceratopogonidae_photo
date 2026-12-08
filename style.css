@@ -1437,6 +1437,12 @@
     .cite-meta { display: grid; grid-template-columns: 6rem 1fr; gap: 0.5rem 1rem; margin-top: 1.2rem; font-size: 0.88rem; }
     .cite-meta dt { font-family: var(--mono); color: var(--accent); font-size: 0.78rem; letter-spacing: 0.1em; padding-top: 0.1rem; }
     .cite-meta dd { color: var(--text); }
+    .fund-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+    .fund-list li { border-left: 2px solid rgba(var(--accent-rgb),0.55); background: rgba(5,9,16,0.45); padding: 0.45rem 0.8rem; line-height: 1.6; }
+    .fund-list span { display: block; }
+    .fund-agency { font-size: 0.76rem; color: var(--accent-text); letter-spacing: 0.06em; }
+    .fund-title { color: var(--text); }
+    .fund-no { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); word-break: break-word; }
 
     @media (prefers-reduced-motion: reduce) {
       .explore-card, .explore-card:hover, .ex-go { transition: none; transform: none; }
