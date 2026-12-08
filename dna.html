@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261208-2">
+  <link rel="stylesheet" href="style.css?v=20261208-9">
 </head>
 <body>
 
@@ -55,7 +55,7 @@
     <section class="dn-input">
       <div>
         <p class="sp-kicker">PASTE SEQUENCE · 貼上序列</p>
-        <textarea id="dnSeq" spellcheck="false" placeholder="把 COI 序列貼在這裡（純文字或 FASTA 格式都可以；空白、換行、數字會自動略過）&#10;&#10;>my_sample&#10;GATATAGCTTTTCCACGTATAAATAATATAAG..."></textarea>
+        <textarea id="dnSeq" spellcheck="false" placeholder="把 COI 序列貼在這裡（純文字或 FASTA 格式都可以；空白、換行、數字會自動略過）&#10;多條序列：用 FASTA 格式（每條前面一行 >名稱），會分別比對&#10;&#10;>my_sample&#10;GATATAGCTTTTCCACGTATAAATAATATAAG..."></textarea>
         <div class="dn-bar">
           <button type="button" id="dnGo" class="dn-btn dn-primary">開始比對</button>
           <button type="button" id="dnDemo" class="dn-btn">放一段範例</button>
@@ -66,7 +66,7 @@
       </div>
       <div class="wk-howto">
         <p class="sp-kicker">HOW IT WORKS · 怎麼比</p>
-        <p>你的序列會和本站每一隻有定序的標本逐一比對，算出兩條序列重疊部分有多少百分比的鹼基相同。正股或反股都可以，網頁會自己判斷。全部在你的瀏覽器裡計算，序列不會上傳到任何地方。</p>
+        <p>你的序列會和本站每一隻有定序的標本逐一比對，算出兩條序列重疊部分有多少百分比的鹼基相同。正股或反股都可以，網頁會自己判斷。一次貼多條也可以（FASTA 格式，每條前面一行 >名稱），會分別比對，結果可下載成 CSV。全部在你的瀏覽器裡計算，序列不會上傳到任何地方。</p>
         <p class="wk-src">判讀參考（COI 條碼常用的經驗值，不是絕對標準）：<b>≥ 98%</b> 很可能同種；<b>95–98%</b> 近緣或需再確認；<b>&lt; 95%</b> 本站可能還沒有這個種。
            本站序列以臺灣採集的標本為主，部分名稱仍是暫定，鑑定結果請搭配形態特徵確認。</p>
       </div>
@@ -220,8 +220,8 @@ function placeOnTree(res) {
 // ── 輸入 ──
 const ta = $id('dnSeq');
 function showLen() {
-  const { seq } = D.cleanQuery(ta.value);
-  $id('dnLen').textContent = seq ? `${seq.length} bp` : '';
+  const qs = D.parseQueries(ta.value);
+  $id('dnLen').textContent = qs.length > 1 ? `${qs.length} 條序列` : (qs[0] ? `${qs[0].seq.length} bp` : '');
 }
 ta.addEventListener('input', showLen);
 $id('dnClear').addEventListener('click', () => { ta.value = ''; showLen(); $id('dnOut').innerHTML = ''; if (TREE) { TV.render($id('dnTree'), TREE); focusAt(0.5, 0.5); } ta.focus(); });
@@ -249,7 +249,9 @@ function band(x) { return x >= 0.98 ? 'hi' : x >= 0.95 ? 'mid' : 'lo'; }
 let LAST = null;
 
 function run() {
-  const { seq } = D.cleanQuery(ta.value);
+  const qs = D.parseQueries(ta.value);
+  if (qs.length > 1) return runMany(qs);
+  const seq = qs[0] ? qs[0].seq : '';
   const out = $id('dnOut');
   if (seq.length < 100) {
     out.innerHTML = `<div class="dn-msg">${seq.length ? `序列只有 ${seq.length} bp，至少需要 100 bp 才能可靠比對。` : '請先貼上序列。'}</div>`;
@@ -262,10 +264,89 @@ function run() {
     .finally(() => { $id('dnGo').disabled = false; });
 }
 
-function render(res, seq) {
+// 一條序列結果的摘要：最像的名稱、相似度、判讀
+function summarize(res) {
+  const hits = res.hits.filter(h => !h.short);
+  if (!hits.length) return { ok: false, verdict: '重疊太少，無法比對', cls: 'lo' };
+  const best = new Map();
+  hits.forEach(h => { const k = nameOf(h.ref); if (!best.has(k)) best.set(k, h); });
+  const G = [...best.entries()].sort((a, b) => b[1].id - a[1].id);
+  const [name, h] = G[0];
+  const ties = G.filter(([, g]) => h.id >= 0.98 && g.id >= 0.98 && h.id - g.id <= 0.01);
+  const verdict = h.id >= 0.98 ? (ties.length > 1 ? `${ties.length} 個名稱都 ≥ 98%，需配合形態` : '很可能是這個種')
+    : h.id >= 0.95 ? '接近，但不確定' : '本站沒有相近的序列';
+  return { ok: true, name: ties.length > 1 ? ties.map(t => t[0]).join('／') : name, id: h.id, ref: h.ref, overlap: h.overlap, verdict, cls: band(h.id) };
+}
+
+// ── 多條序列：逐條比對，先列總表，點一列看詳細 ──
+function runMany(qs) {
+  const out = $id('dnOut');
+  out.innerHTML = `
+    <section class="dn-multi">
+      <p class="sp-kicker">BATCH · 多條序列比對</p>
+      <div class="dn-mhead"><h2>共 <b>${qs.length}</b> 條序列 <span id="dnMProg">比對中… 0 / ${qs.length}</span></h2>
+        <button type="button" id="dnCsv" class="dn-btn" disabled>下載結果（CSV）</button></div>
+      <div class="dn-tablewrap"><table class="dn-table"><thead><tr><th>#</th><th>序列名稱</th><th>長度</th><th>最像的種</th><th>相似度</th><th>最像的標本</th><th>判讀</th></tr></thead><tbody id="dnMBody"></tbody></table></div>
+      <p class="dn-note">點任一列，下方會顯示那條序列的詳細結果，並把它插到上方親緣樹。</p>
+    </section>
+    <div id="dnDetail"></div>`;
+  out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const body = $id('dnMBody'), results = [];
+  $id('dnGo').disabled = true;
+  const select = (i, scroll = true) => {
+    body.querySelectorAll('tr').forEach((tr, k) => tr.classList.toggle('on', k === i));
+    const r = results[i]; if (!r) return;
+    const det = $id('dnDetail');
+    if (r.short) { det.innerHTML = `<div class="dn-msg">「${esc(r.q.name)}」只有 ${r.q.seq.length} bp，至少需要 100 bp 才能比對。</div>`; return; }
+    render(r.res, r.q.seq, det, { title: r.q.name, scroll });
+  };
+  let i = 0;
+  const next = () => {
+    if (i >= qs.length) {
+      $id('dnMProg').textContent = '完成';
+      $id('dnGo').disabled = false; $id('dnCsv').disabled = false;
+      $id('dnCsv').onclick = () => downloadCsv(results);
+      const first = results.findIndex(r => !r.short);
+      if (first >= 0) select(first, false);
+      return;
+    }
+    const k = i++, q = qs[k];
+    $id('dnMProg').textContent = `比對中… ${k + 1} / ${qs.length}`;
+    const done = r => {
+      results[k] = r;
+      const s = r.sum, tr = document.createElement('tr');
+      tr.innerHTML = `<td class="dn-mono">${k + 1}</td><td>${esc(q.name)}</td><td class="dn-mono">${q.seq.length}</td>` +
+        (r.short ? '<td colspan="4" class="dn-muted">太短（&lt; 100 bp），未比對</td>' :
+          s.ok ? `<td><b>${esc(s.name)}</b></td><td class="dn-mono dn-${s.cls}"><b>${pct(s.id)}</b></td><td class="dn-mono">${esc(s.ref.id)}</td><td class="dn-${s.cls}"><span class="dn-tag">${esc(s.verdict)}</span></td>`
+            : `<td colspan="4" class="dn-muted">${esc(s.verdict)}</td>`);
+      tr.addEventListener('click', () => select(k));
+      body.appendChild(tr);
+      setTimeout(next, 0);
+    };
+    if (q.seq.length < 100) return done({ q, short: true });
+    fresh.then(() => D.search(q.seq, REFS)).then(res => done({ q, res, sum: summarize(res) }));
+  };
+  next();
+}
+
+function downloadCsv(results) {
+  const cell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  const rows = [['序列名稱', '長度(bp)', '最像的種', '相似度(%)', '最像的標本', '重疊(bp)', '判讀']];
+  results.forEach(r => {
+    const s = r.sum;
+    rows.push(r.short ? [r.q.name, r.q.seq.length, '', '', '', '', '太短，未比對'] : s.ok
+      ? [r.q.name, r.q.seq.length, s.name, (s.id * 100).toFixed(1), s.ref.id, s.overlap, s.verdict]
+      : [r.q.name, r.q.seq.length, '', '', '', '', s.verdict]);
+  });
+  const blob = new Blob(['﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'DNA比對結果.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function render(res, seq, out = $id('dnOut'), opts = {}) {
   const hits = res.hits.filter(h => !h.short);
   const onTree = placeOnTree(res);
-  const out = $id('dnOut');
   if (!hits.length) {
     out.innerHTML = `<div class="dn-msg">和本站的序列重疊太少，無法比對。可能是不同的基因片段（本站是 COI）。${extLinks(seq)}</div>`;
     return;
@@ -293,7 +374,7 @@ function render(res, seq) {
 
   out.innerHTML = `
     <section class="dn-verdict dn-${band(top.best.id)}">
-      <p class="sp-kicker">RESULT · 比對結果${res.strand === 'rev' ? ' · 已自動轉成反向互補' : ''}</p>
+      <p class="sp-kicker">RESULT · 比對結果${opts.title ? ' · ' + esc(opts.title) : ''}${res.strand === 'rev' ? ' · 已自動轉成反向互補' : ''}</p>
       ${verdict}
       ${onTree != null ? `<p class="dn-treelink"><a href="#dnTreePanel">↑ 已把你的序列插到上方親緣樹（${esc(otuName(onTree))}旁），點這裡看位置</a></p>` : ''}
       ${extLinks(seq)}
@@ -320,7 +401,7 @@ function render(res, seq) {
   const show = n => { box.innerHTML = ''; hits.slice(0, n).forEach((h, i) => box.appendChild(hitRow(h, i, res.query))); };
   show(10);
   $id('dnMore').addEventListener('click', e => { show(hits.length); e.target.hidden = true; });
-  out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (opts.scroll !== false) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function hitRow(h, i, q) {

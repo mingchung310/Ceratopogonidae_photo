@@ -1653,3 +1653,30 @@
     }
     .dt-labels .dt-rep { font-family: var(--mono); font-size: 9.5px; fill: var(--muted); }
     .dt-labels .dt-no { font-size: 9px; }
+
+    /* DNA 比對頁：多條序列總表 */
+    .dn-multi { border: 1px solid var(--border); background: rgba(11,17,27,0.85); padding: 1rem 1.2rem; margin-bottom: 1.5rem; }
+    .dn-mhead { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; justify-content: space-between; margin: 0.2rem 0 0.8rem; }
+    .dn-mhead h2 { color: #fff; font-size: 1.2rem; font-weight: 400; }
+    .dn-mhead h2 b { font-family: var(--mono); color: var(--accent-text); font-weight: 400; }
+    .dn-mhead h2 span { font-size: 0.8rem; color: var(--muted); margin-left: 0.6rem; font-family: var(--mono); }
+    .dn-tablewrap { overflow-x: auto; scrollbar-width: thin; }
+    .dn-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 640px; }
+    .dn-table th { text-align: left; font-weight: 400; color: var(--muted); font-size: 0.74rem; letter-spacing: 0.1em; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .dn-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+    .dn-table td b { color: #fff; font-weight: 400; }
+    .dn-table tbody tr { cursor: pointer; transition: background 0.15s; }
+    .dn-table tbody tr:hover { background: rgba(var(--accent-rgb),0.06); }
+    .dn-table tbody tr.on { background: rgba(var(--accent-rgb),0.12); box-shadow: inset 3px 0 0 var(--accent); }
+    .dn-table .dn-mono { font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; }
+    .dn-table td.dn-hi b, .dn-table td.dn-mid b, .dn-table td.dn-lo b { color: var(--dn); }
+    .dn-tag { display: inline-block; font-size: 0.74rem; color: var(--dn); border: 1px solid var(--dn); padding: 0.05rem 0.45rem; white-space: nowrap; }
+    .dn-muted { color: var(--muted) !important; font-size: 0.8rem; }
+    #dnDetail { scroll-margin-top: 80px; }
+    @media (max-width: 700px) {
+      .dn-multi { padding: 0.8rem 0.7rem; }
+      .dn-table { min-width: 0; font-size: 0.82rem; }
+      .dn-table th:nth-child(3), .dn-table td:nth-child(3), .dn-table th:nth-child(6), .dn-table td:nth-child(6), .dn-table th:nth-child(7), .dn-table td:nth-child(7) { display: none; }
+      .dn-table td[colspan] { display: table-cell; }
+      .dn-table th, .dn-table td { padding: 0.45rem 0.35rem; }
+    }
