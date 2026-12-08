@@ -194,6 +194,19 @@
     update();
   }
 
+  // ── 引用文字的擷取日期：自動填入今天 ───────────────────────────
+  function citeDate() {
+    const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+    const pad = n => String(n).padStart(2, '0');
+    const zh = `${y}/${pad(m)}/${pad(day)}`, iso = `${y}-${pad(m)}-${pad(day)}`;
+    document.querySelectorAll('.cite-box .cite-text').forEach(p => {
+      const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) {
+        n.nodeValue = n.nodeValue.replace('年/月/日', zh).replace('YYYY-MM-DD', iso);
+      }
+    });
+  }
+
   // ── 複製引用文字 ───────────────────────────────────────────────
   function copyButtons() {
     document.querySelectorAll('.cite-box .cite-text').forEach(p => {
@@ -229,6 +242,7 @@
     fillLive();
     linkCitations();
     linkSpecies();
+    citeDate();
     copyButtons();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
