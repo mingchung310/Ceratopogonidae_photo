@@ -767,7 +767,10 @@
                   "images/HM4-1/throx.tif.png",
                   "images/HM4-1/wing-10x.png",
                   "images/HM4-1/wing-10x2.png",
-                  "images/HM4-1/wing-10x3.png"
+                  "images/HM4-1/wing-10x3.png",
+                  "images/HM4-1/盲蛛鋏蠓_LZH_6833.png",
+                  "images/HM4-1/盲蛛鋏蠓_LZH_6836.png",
+                  "images/HM4-1/盲蛛鋏蠓_LZH_6842.png"
               ],
     "Cer129":  [
                    "images/Cer129/Cer129.png",
@@ -1681,6 +1684,11 @@
                   "images/Cer92/win_10x_2.png",
                   "images/Cer92/win_10x_3.png",
                   "images/Cer92/win_10x_DF.png"
+              ],
+    "Cer89":  [
+                  "images/Cer89/cer89_win_4x.png",
+                  "images/Cer89/cer89_win_4x_1.png",
+                  "images/Cer89/cer89_win_4x_DF.png"
               ],
     "Cer77":  [
                   "images/Cer77/0.win_4x_1.png",
