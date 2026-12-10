@@ -122,7 +122,7 @@
       clearTimeout(hideT);
       const e = SPECIES.get(a.dataset.sp); if (!e) return;
       tip.innerHTML = (e.img ? `<img alt="" src="${thumbOf(e.img)}">` : '') +
-        `<div><b>${zhOf(e) || ''}</b><em>${a.dataset.sp}</em><span>本站 ${e.n} 件標本 · 點一下看全部 →</span></div>`;
+        `<div><b>${zhOf(e) || ''}</b><em>${a.dataset.sp}</em><span>${window.I18N && I18N.en ? `${e.n} specimens on this site · click to see all →` : `本站 ${e.n} 件標本 · 點一下看全部 →`}</span></div>`;
       const img = tip.querySelector('img');
       if (img) img.onerror = () => { img.onerror = null; img.src = e.img; };
       tip.hidden = false;
@@ -166,7 +166,8 @@
 
   // ── 目錄：標示目前段落＋閱讀進度條 ─────────────────────────────
   function tocSpy() {
-    const links = [...document.querySelectorAll('.intro-toc a')];
+    // 只算看得到的連結（中／英文模式各藏起一組）
+    const links = [...document.querySelectorAll('.intro-toc a')].filter(a => getComputedStyle(a).display !== 'none');
     const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
     const bar = document.querySelector('.read-progress i');
     let queued = false;
@@ -212,6 +213,7 @@
     document.querySelectorAll('.cite-box .cite-text').forEach(p => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'cite-copy'; b.textContent = '複製';
+      if (p.hasAttribute('data-en-hide')) b.setAttribute('data-en-hide', '');   // 英文模式藏起中文引用時，按鈕一起藏
       b.addEventListener('click', () => {
         const txt = p.textContent.trim();
         const done = ok => { b.textContent = ok ? '✓ 已複製' : '請手動選取'; setTimeout(() => { b.textContent = '複製'; }, 2000); };

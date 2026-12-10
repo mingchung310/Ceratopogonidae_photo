@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=529ea580">
-  <script src="lib/i18n.js?v=423658a7"></script>
+  <link rel="stylesheet" href="style.css?v=c34bd2c7">
+  <script src="lib/i18n.js?v=0e7e61d0"></script>
 </head>
 <body>
 
@@ -39,7 +39,7 @@
       </div>
     </div>
   </div>
-  <div class="wk-wrap" data-en-notice="The questions and species notes in this key are written in Chinese. English versions are being added over time.">
+  <div class="wk-wrap">
     <section class="wk-intro">
       <div class="wk-diagram" id="wkDiagram" aria-label="庫蠓翅膀示意圖"></div>
       <div class="wk-howto">
@@ -73,13 +73,15 @@
 
 <script src="data.js?v=1077ba2f"></script>
 <script src="lastupdated.js?v=2c10bc95"></script>
-<script src="lib/wing-key-data.js?v=d7c0ac09"></script>
-<script src="lib/wing-key.js?v=48dd3d5c"></script>
+<script src="lib/wing-key-data.js?v=877bd999"></script>
+<script src="lib/wing-key.js?v=b843cba9"></script>
 <script>
 'use strict';
 const $id = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const K = window.WING_KEY;
+const EN = !!(window.I18N && I18N.en);
+const T = (o, k) => (EN && o[k + '_en']) || o[k];   // 英文模式用 title_en／hint_en／label_en，沒有就用中文
 
 // ── 從 data.js 找每個種的翅膀照片（例圖、結果圖都用本站的標本照片）──
 function parseCSV(text) {
@@ -155,13 +157,13 @@ function renderQuestions() {
     const q = document.createElement('div');
     q.className = 'wk-q' + (c.extra ? ' wk-extra' : '');
     q.innerHTML = `<div class="wk-qhead"><span class="wk-no">${String(qi + 1).padStart(2, '0')}</span>
-      <div><h3>${esc(c.title)}</h3><p>${esc(c.hint)}</p></div></div><div class="wk-opts"></div>`;
+      <div><h3>${esc(T(c, 'title'))}</h3><p>${esc(T(c, 'hint'))}</p></div></div><div class="wk-opts"></div>`;
     c.options.forEach((o, oi) => {
       const ex = o.sp.map(id => SP.get(id)).find(s => s.wings.length);
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'wk-opt';
       b.innerHTML = `<span class="wk-ex">${ex ? '<img alt="" loading="lazy">' : '<i>無例圖</i>'}</span>
-        <span class="wk-otxt"><b>${esc(o.label)}</b><small>${ex ? `例：${esc(ex.zh)}` : ''}</small><em class="wk-cnt"></em></span>`;
+        <span class="wk-otxt"><b>${esc(T(o, 'label'))}</b><small>${ex ? (EN ? `e.g. <i>${esc(ex.genus.charAt(0))}. ${esc(ex.id)}</i>` : `例：${esc(ex.zh)}`) : ''}</small><em class="wk-cnt"></em></span>`;
       if (ex) setThumb(b.querySelector('img'), ex.wings[0]);
       b.addEventListener('click', () => { PICK[c.id] = PICK[c.id] === oi ? null : oi; update(); });
       b.dataset.q = c.id; b.dataset.o = oi;
@@ -196,7 +198,7 @@ function update() {
     const a = document.createElement(s.dataKey ? 'a' : 'div');
     a.className = 'wk-sp' + (ok ? '' : ' out');
     if (s.dataKey) a.href = 'specimens.html#sp=' + encodeURIComponent(s.dataKey);
-    const n = K.notes[id] || {};
+    const n = (EN && K.notesEn[id]) || K.notes[id] || {};
     a.innerHTML = `<span class="wk-spimg">${s.wings.length ? '<img alt="" loading="lazy">' : '🦟'}</span>
       <span class="wk-sptxt"><b>${esc(s.zh)}</b><i>${esc(s.genus)} (${esc(s.subgenus)}) ${esc(s.id)}</i>
       <small>${s.n ? `本站 ${s.n} 隻標本 →` : '本站尚無標本照片'}</small></span>`;
