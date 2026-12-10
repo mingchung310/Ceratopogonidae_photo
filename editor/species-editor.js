@@ -58,7 +58,7 @@
     const list = $('#spList'); list.innerHTML = '';
     siteSpecies().forEach(s => {
       const b = document.createElement('button'); b.type = 'button';
-      const has = NOTES[s.key] && (NOTES[s.key].intro || NOTES[s.key].refs);
+      const has = NOTES[s.key] && (NOTES[s.key].intro || NOTES[s.key].refs || NOTES[s.key].intro_en);
       b.innerHTML = `${has ? '<span class="dot">●</span>' : ''}${esc(s.zh || s.key)}<small>${esc(s.key)}（${s.n} 隻）</small>`;
       b.classList.toggle('on', s.key === curSp);
       b.onclick = () => { curSp = s.key; renderIntro(); };
@@ -69,13 +69,17 @@
     const n = NOTES[curSp] || {};
     f.innerHTML = `<h2 style="margin-top:0"><i>${esc(curSp)}</i></h2>
       <label class="f">介紹文字</label><textarea id="introTxt" placeholder="例如：分布、生態、吸血對象、和相似種的差別…">${esc(n.intro || '')}</textarea>
-      <label class="f">參考文獻（選填，一行一筆）</label><textarea id="refsTxt" class="short">${esc(n.refs || '')}</textarea>`;
+      <label class="f">參考文獻（選填，一行一筆）</label><textarea id="refsTxt" class="short">${esc(n.refs || '')}</textarea>
+      <label class="f">英文介紹（選填；網站切到 EN 時顯示，沒填就顯示中文）</label><textarea id="introEnTxt" placeholder="English description (optional)">${esc(n.intro_en || '')}</textarea>
+      <label class="f">英文參考文獻（選填；沒填就沿用上面的參考文獻）</label><textarea id="refsEnTxt" class="short">${esc(n.refs_en || '')}</textarea>`;
+    const FIELDS = { intro: '#introTxt', refs: '#refsTxt', intro_en: '#introEnTxt', refs_en: '#refsEnTxt' };
     const upd = () => {
-      const intro = $('#introTxt').value, refs = $('#refsTxt').value;
-      if (intro.trim() || refs.trim()) NOTES[curSp] = { intro, refs }; else delete NOTES[curSp];
+      const o = {};
+      Object.entries(FIELDS).forEach(([k, sel]) => { const v = $(sel).value; if (v.trim()) o[k] = v; });
+      if (Object.keys(o).length) NOTES[curSp] = { intro: o.intro || '', refs: o.refs || '', ...o }; else delete NOTES[curSp];
       setDirty();
     };
-    $('#introTxt').oninput = upd; $('#refsTxt').oninput = upd;
+    Object.values(FIELDS).forEach(sel => { $(sel).oninput = upd; });
   }
 
   // ── 分頁：翅斑檢索 ──

@@ -5,7 +5,7 @@
 
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, scrolledtext
-import pathlib, io, subprocess, threading, json, sys, datetime
+import pathlib, io, subprocess, threading, json, sys, datetime, webbrowser
 try:
     from PIL import Image
 except ImportError:
@@ -25,6 +25,9 @@ def _run(cmd, **kw):
     return subprocess.run(cmd, **kw)
 
 BASE         = pathlib.Path(__file__).parent
+sys.path.insert(0, str(BASE / "tools"))
+import stamp_versions  # noqa: E402
+import data_check  # noqa: E402
 IMG_DIR      = BASE / "images"
 THUMB_DIR    = BASE / "thumbs"
 THUMB_MAX    = 480          # 縮圖長邊（像素）
@@ -345,6 +348,16 @@ class App(tk.Tk):
                    command=self._open_editor
                    ).pack(anchor="w", pady=(8, 0))
 
+        # ── 5. 資料完整度檢查 ────────────────────────────────────────────
+        f5 = ttk.LabelFrame(inner, text=" 5. 資料完整度檢查 ", padding=10)
+        f5.pack(fill="x", **P)
+        ttk.Label(f5, text="先同步 Google Sheets，再列出缺座標、缺照片、名稱不一致、\n"
+                           "DNA 幾乎相同但名稱不同等需要整理的資料。報告只在這台電腦，不會上傳。",
+                  foreground="gray").pack(anchor="w")
+        ttk.Button(f5, text="產生檢查報告", width=14,
+                   command=lambda: self._bg(self._data_check)
+                   ).pack(anchor="w", pady=(8, 0))
+
     # ── 工具 ──────────────────────────────────────────────────────────────────
 
     def _bg(self, fn):
@@ -621,6 +634,23 @@ class App(tk.Tk):
 
         self._set_state(self.compress_btn, "normal")
 
+    # ── 5. 資料完整度檢查 ────────────────────────────────────────────────────
+
+    def _data_check(self):
+        self._busy("同步 Google Sheets 並檢查資料中…")
+        self._log("\n▶ 資料完整度檢查：先同步 Google Sheets …")
+        if not self._run_ps():
+            self._log("  [提醒] 同步失敗，改用上次下載的資料檢查")
+        try:
+            path, n, k = data_check.run(BASE)
+        except Exception as e:
+            self._log(f"✗ 檢查失敗：{e}")
+            self._idle("✗ 檢查失敗")
+            return
+        self._log(f"✓ 已檢查 {n} 筆標本，{k} 類需要注意，報告已在瀏覽器開啟：{path.name}")
+        webbrowser.open(path.as_uri())
+        self._idle("✓ 檢查完成")
+
     # ── 4. 網頁編輯器 ────────────────────────────────────────────────────────
 
     def _open_editor(self):
@@ -666,6 +696,13 @@ class App(tk.Tk):
             # ── 2. 暫存所有變更（50%）──────────────────────────────────
             self._set_progress(2, TOTAL, "2/4 暫存變更…")
             self._stamp_lastupdated()
+            # 網頁引用的 .js/.css 加上內容指紋，改過的檔案手機才不會一直用舊快取
+            try:
+                changed = stamp_versions.stamp_all(BASE)
+                if changed:
+                    self._log("  已更新網頁檔案版本號：" + "、".join(changed))
+            except Exception as e:
+                self._log(f"  [提醒] 更新版本號失敗：{e}")
             self._log("  暫存 images/ thumbs/ image_for_web/ 網頁 HTML 物種介紹／翅斑資料 manifest.json data.js lastupdated.js …")
             self._git("add", "-A", "images/", "thumbs/", "image_for_web/", "*.html",
                       "lib/species-notes.js", "lib/wing-key-data.js",

@@ -1680,3 +1680,30 @@
       .dn-table td[colspan] { display: table-cell; }
       .dn-table th, .dn-table td { padding: 0.45rem 0.35rem; }
     }
+
+    /* ══ 中／英文切換（lib/i18n.js）══════════════════════════════════ */
+    .lang-btn {
+      margin-left: auto; flex-shrink: 0;
+      font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em;
+      color: var(--accent-text); background: transparent; cursor: pointer;
+      border: 1px solid rgba(var(--accent-rgb),0.45); border-radius: 999px; padding: 0.28rem 0.75rem;
+    }
+    .lang-btn:hover { background: rgba(var(--accent-rgb),0.12); color: #fff; }
+    html[data-lang="zh"]:not([data-editor]) body [lang="en"] { display: none !important; }
+    html[data-lang="en"] .has-en, html[data-lang="en"] [data-en-hide] { display: none !important; }
+    html[data-editor] body [lang="en"] { outline: 1px dashed rgba(var(--accent-rgb),0.5); }
+    html[data-editor] body [lang="en"]::before {
+      content: 'EN'; font-family: var(--mono); font-size: 0.7rem; color: var(--accent); margin-right: 0.4rem;
+    }
+    .en-notice {
+      max-width: 1200px; margin: 0.8rem auto; padding: 0.5rem 0.9rem;
+      font-size: 0.82rem; color: var(--muted); line-height: 1.6;
+      border: 1px dashed rgba(var(--accent-rgb),0.35); border-radius: 6px;
+    }
+    html[lang="en"] .site-title { letter-spacing: 0.04em; }
+    /* 英文標題較長、手機上又多了語言按鈕：窄螢幕標題只留圖示（圖示仍連回首頁） */
+    @media (max-width: 900px) { html[lang="en"] .site-title { font-size: 0; gap: 0; } }
+    @media (max-width: 560px) { .site-title { font-size: 0 !important; gap: 0 !important; } }
+    @media (max-width: 440px) {
+      .lang-btn { padding: 0.22rem 0.5rem; font-size: 0.7rem; }
+    }

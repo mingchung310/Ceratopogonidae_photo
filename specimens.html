@@ -8,8 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=20261208-9">
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css?v=ec929f11">
+  <link rel="stylesheet" href="style.css?v=529ea580">
+  <script src="lib/i18n.js?v=423658a7"></script>
 </head>
 <body>
 
@@ -39,12 +40,12 @@
       <div class="spec-stats" id="specStats" hidden>
         <div class="spec-stat"><b id="statSpecimens">–</b><span>標本</span></div>
         <div class="spec-stat"><b id="statSpecies">–</b><span>物種</span></div>
-        <div class="spec-stat"><b id="statSites">–</b><span>採集地</span></div>
+        <div class="spec-stat"><b id="statSites">–</b><span data-en="Localities">採集地</span></div>
         <div class="spec-stat"><b id="statPhotos">–</b><span>照片</span></div>
       </div>
     </div>
   </div>
-  <div class="content-wrap">
+  <div class="content-wrap" data-en-notice>
 
     <aside class="filter-panel">
       <p class="filter-title">篩選</p>
@@ -183,14 +184,14 @@
   </div>
 </footer>
 
-<script src="data.js"></script>
-<script src="lastupdated.js"></script>
-<script src="lib/leaflet/leaflet.js"></script>
-<script src="lib/taiwan-lines.js"></script>
-<script src="lib/taiwan-towns.js"></script>
-<script src="lib/wing-key-data.js"></script>
-<script src="lib/species-notes.js"></script>
-<script src="lib/wing-key.js"></script>
+<script src="data.js?v=1077ba2f"></script>
+<script src="lastupdated.js?v=2c10bc95"></script>
+<script src="lib/leaflet/leaflet.js?v=5a640ff8"></script>
+<script src="lib/taiwan-lines.js?v=65f34d2e"></script>
+<script src="lib/taiwan-towns.js?v=fd673b7a"></script>
+<script src="lib/wing-key-data.js?v=d7c0ac09"></script>
+<script src="lib/species-notes.js?v=b11c266d"></script>
+<script src="lib/wing-key.js?v=48dd3d5c"></script>
 <script>
 'use strict';
 
@@ -1144,7 +1145,9 @@ function sciHtml(info) {
 // 自己寫的物種介紹（lib/species-notes.js，用維護工具的網頁編輯器修改）；鍵為「屬 種名」，不含「?」
 function speciesNote(key) {
   const N = window.SPECIES_NOTES || {};
-  return N[(key || '').replace(/\?/g, '').trim()] || {};
+  const n = N[(key || '').replace(/\?/g, '').trim()] || {};
+  // 英文模式：有英文介紹（intro_en / refs_en）就用英文，沒有就維持中文
+  return window.I18N && I18N.en ? { ...n, intro: n.intro_en || n.intro, refs: n.refs_en || n.refs } : n;
 }
 // 純文字 → HTML：空一行分段、換行保留、*斜體*（學名用）
 function richText(t) {
@@ -1476,7 +1479,7 @@ if (isOffline && window.EMBEDDED_DATA) {
   dataReady = Promise.resolve([window.EMBEDDED_DATA.manifest, window.EMBEDDED_DATA.csv]);
 } else {
   const fetchManifest =
-    fetch('manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    fetch('manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   const fetchCSV = fetch(GS_CSV_URL)
     .then(r => { if (!r.ok) throw new Error('無法載入 Google Sheets 資料'); return r.arrayBuffer(); })
     .then(buf => decodeBuf(buf));

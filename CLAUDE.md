@@ -15,6 +15,10 @@ lib/dna-tree.js       DNA 比對頁的圓形親緣樹資料，由 `node tools/bu
 style.css             各頁共用樣式
 lib/species-notes.js  物種介紹自訂文字（網頁編輯器「物種介紹／翅斑」寫入）
 lib/wing-key-data.js  翅斑檢索資料（同上；lib/wing-key.js 為程式）
+lib/i18n.js           中／EN 切換（每頁 <head> 載入）：介面文字對照表 DICT/PATTERNS、元素 data-en、程式用 I18N.L('中','EN')；
+                      作者提供的英文內文放在中文段落後的 lang="en" 同類元素；物種介紹英文在 species-notes.js 的 intro_en/refs_en
+tools/stamp_versions.py  網頁引用的 .js/.css 自動加 ?v=<內容指紋>（維護工具同步時執行；不用手動改版本號）
+tools/data_check.py   資料完整度檢查 → 資料檢查報告.html（只在本機，不上傳；維護工具第 5 步）
 intro.js              認識庫蠓頁的互動（目錄、學名連結、文獻連結；網頁編輯器開啟時不作用）
 images/               標本圖片（每標本一個子資料夾，≤200KB PNG）
 thumbs/               網頁小縮圖（維護工具自動由 images/ 產生，長邊 480px JPG；勿手動改）
@@ -35,6 +39,7 @@ RAW image/            原始照片（不上傳 git）
 2. 壓縮照片並放入 `images/<標本ID>/`
 3. 同步到 GitHub（含網頁編輯器改過的內容）
 4. 開啟網頁編輯器
+5. 資料完整度檢查（缺座標、缺照片、名稱不一致、DNA 幾乎相同但名稱不同…）
 
 只改標本資料：直接改 Google Sheets，線上版自動更新。
 改網頁文字／插圖：維護工具第 4 步，或 `python page_editor.py`（本機 127.0.0.1:8090），在瀏覽器點文字直接改、存回 HTML；
@@ -50,6 +55,8 @@ RAW image/            原始照片（不上傳 git）
 - 封面圖：資料夾內名稱最小者；加 `0.` 前綴可指定
 - 離線開啟靠 `data.js`，不要改用 `fetch()` 讀本機檔案
 - `RAW image\IMG_7000.JPG`（比例尺參考圖）勿動
+- 英文版：內文（事實、說明文字）的英文必須由作者提供；介面標籤可由 Claude 翻譯。編輯器裡一律顯示中文模式
+- 雲端改完 .js/.css 後執行 `python tools/stamp_versions.py` 再提交
 
 ## 舊版
 
