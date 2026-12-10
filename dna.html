@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261208-9">
+  <link rel="stylesheet" href="style.css?v=529ea580">
+  <script src="lib/i18n.js?v=423658a7"></script>
 </head>
 <body>
 
@@ -39,13 +40,13 @@
         <h1>DNA 序列比對</h1>
         <p class="spec-hero-sub">COI Barcode Matching · 貼上序列，和本站標本的序列逐一比對</p>
         <div class="spec-stats dt-stats">
-          <div class="spec-stat"><b id="dnRefs">–</b><span>參考序列</span></div>
-          <div class="spec-stat"><b id="dnNames">–</b><span>涵蓋名稱</span></div>
+          <div class="spec-stat"><b id="dnRefs">–</b><span data-en="Sequences">參考序列</span></div>
+          <div class="spec-stat"><b id="dnNames">–</b><span data-en="Names">涵蓋名稱</span></div>
           <div class="spec-stat"><b id="dtOtu2">–</b><span>OTU</span></div>
         </div>
         <p class="sp-kicker">PHYLOGENY · 本站序列親緣樹</p>
-        <p>本站 <b id="dtSeq"></b> 條 COI 序列，依 <b id="dtCut"></b> 差異分成 <b id="dtOtu"></b> 個 OTU（分子操作分類單元），以鄰接法（NJ）建樹，鋏蠓屬為外群。每個 OTU 標出中文名、學名與標本數（不另外編號；同名的幾群加註一隻代表標本號區分）；同一個 OTU 出現兩個以上名稱，表示這些標本的序列幾乎相同。</p>
-        <p class="dt-tip">比對後，你的序列會插到樹上最合適的位置（白色亮點）。滑過 OTU 可看包含哪些標本，點一下看那個種。特別長的枝以 // 截斷。<a href="#dnSeq">↓ 開始比對</a></p>
+        <p data-en="This site has &lt;b id=&quot;dtSeq&quot;&gt;&lt;/b&gt; COI sequences, grouped at &lt;b id=&quot;dtCut&quot;&gt;&lt;/b&gt; divergence into &lt;b id=&quot;dtOtu&quot;&gt;&lt;/b&gt; OTUs (molecular operational taxonomic units). The tree is built by neighbour-joining (NJ) with &lt;i&gt;Forcipomyia&lt;/i&gt; as the outgroup. Each OTU shows its Chinese name, scientific name and number of specimens (no OTU numbers; groups sharing a name are told apart by one representative specimen number). An OTU with two or more names means those specimens have nearly identical sequences.">本站 <b id="dtSeq"></b> 條 COI 序列，依 <b id="dtCut"></b> 差異分成 <b id="dtOtu"></b> 個 OTU（分子操作分類單元），以鄰接法（NJ）建樹，鋏蠓屬為外群。每個 OTU 標出中文名、學名與標本數（不另外編號；同名的幾群加註一隻代表標本號區分）；同一個 OTU 出現兩個以上名稱，表示這些標本的序列幾乎相同。</p>
+        <p class="dt-tip" data-en="After matching, your sequence is placed at the best-fitting spot on the tree (white dot). Hover over an OTU to see its specimens; click it to open that species. Very long branches are cut with //. &lt;a href=&quot;#dnSeq&quot;&gt;↓ Start matching&lt;/a&gt;">比對後，你的序列會插到樹上最合適的位置（白色亮點）。滑過 OTU 可看包含哪些標本，點一下看那個種。特別長的枝以 // 截斷。<a href="#dnSeq">↓ 開始比對</a></p>
         <div class="dt-legend" id="dtLegend"></div>
         <p class="dt-meta" id="dtMeta"></p>
       </div>
@@ -55,7 +56,7 @@
     <section class="dn-input">
       <div>
         <p class="sp-kicker">PASTE SEQUENCE · 貼上序列</p>
-        <textarea id="dnSeq" spellcheck="false" placeholder="把 COI 序列貼在這裡（純文字或 FASTA 格式都可以；空白、換行、數字會自動略過）&#10;多條序列：用 FASTA 格式（每條前面一行 >名稱），會分別比對&#10;&#10;>my_sample&#10;GATATAGCTTTTCCACGTATAAATAATATAAG..."></textarea>
+        <textarea id="dnSeq" spellcheck="false" data-en-placeholder="Paste a COI sequence here (plain text or FASTA; spaces, line breaks and numbers are ignored)&#10;Several sequences: use FASTA (a line “&gt;name” before each) and each is matched separately&#10;&#10;&gt;my_sample&#10;GATATAGCTTTTCCACGTATAAATAATATAAG..." placeholder="把 COI 序列貼在這裡（純文字或 FASTA 格式都可以；空白、換行、數字會自動略過）&#10;多條序列：用 FASTA 格式（每條前面一行 >名稱），會分別比對&#10;&#10;>my_sample&#10;GATATAGCTTTTCCACGTATAAATAATATAAG..."></textarea>
         <div class="dn-bar">
           <button type="button" id="dnGo" class="dn-btn dn-primary">開始比對</button>
           <button type="button" id="dnDemo" class="dn-btn">放一段範例</button>
@@ -66,8 +67,8 @@
       </div>
       <div class="wk-howto">
         <p class="sp-kicker">HOW IT WORKS · 怎麼比</p>
-        <p>你的序列會和本站每一隻有定序的標本逐一比對，算出兩條序列重疊部分有多少百分比的鹼基相同。正股或反股都可以，網頁會自己判斷。一次貼多條也可以（FASTA 格式，每條前面一行 >名稱），會分別比對，結果可下載成 CSV。全部在你的瀏覽器裡計算，序列不會上傳到任何地方。</p>
-        <p class="wk-src">判讀參考（COI 條碼常用的經驗值，不是絕對標準）：<b>≥ 98%</b> 很可能同種；<b>95–98%</b> 近緣或需再確認；<b>&lt; 95%</b> 本站可能還沒有這個種。
+        <p data-en="Your sequence is compared with every sequenced specimen on this site, and the percentage of identical bases in the overlapping part is calculated. Forward or reverse strand both work; the page detects it. You can paste several sequences at once (FASTA format, each preceded by a line “&gt;name”); each is matched separately and the results can be downloaded as CSV. Everything is computed in your browser; sequences are not uploaded anywhere.">你的序列會和本站每一隻有定序的標本逐一比對，算出兩條序列重疊部分有多少百分比的鹼基相同。正股或反股都可以，網頁會自己判斷。一次貼多條也可以（FASTA 格式，每條前面一行 >名稱），會分別比對，結果可下載成 CSV。全部在你的瀏覽器裡計算，序列不會上傳到任何地方。</p>
+        <p class="wk-src" data-en="Rule of thumb for COI barcodes (not a strict standard): &lt;b&gt;≥ 98%&lt;/b&gt; likely the same species; &lt;b&gt;95–98%&lt;/b&gt; closely related or needs checking; &lt;b&gt;&amp;lt; 95%&lt;/b&gt; this species is probably not on the site yet. Sequences here come mainly from specimens collected in Taiwan, and some names are still provisional; please confirm identifications with morphology.">判讀參考（COI 條碼常用的經驗值，不是絕對標準）：<b>≥ 98%</b> 很可能同種；<b>95–98%</b> 近緣或需再確認；<b>&lt; 95%</b> 本站可能還沒有這個種。
            本站序列以臺灣採集的標本為主，部分名稱仍是暫定，鑑定結果請搭配形態特徵確認。</p>
       </div>
     </section>
@@ -84,14 +85,15 @@
   </div>
 </footer>
 
-<script src="data.js"></script>
-<script src="lastupdated.js"></script>
-<script src="lib/dna-match.js"></script>
-<script src="lib/dna-tree.js"></script>
-<script src="lib/dna-tree-view.js"></script>
+<script src="data.js?v=1077ba2f"></script>
+<script src="lastupdated.js?v=2c10bc95"></script>
+<script src="lib/dna-match.js?v=6d0b1034"></script>
+<script src="lib/dna-tree.js?v=2c3f5cf7"></script>
+<script src="lib/dna-tree-view.js?v=39b7192e"></script>
 <script>
 'use strict';
 const $id = id => document.getElementById(id);
+const L = (zh, en) => (window.I18N ? I18N.L(zh, en) : zh);   // 中／英文
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const D = window.DNA_MATCH;
 
@@ -147,7 +149,7 @@ const GS_CSV_URL = 'https://docs.google.com/spreadsheets/d/1n8A-wMmJxdwwFjKDfL1j
 let fresh = Promise.resolve();
 if (location.protocol !== 'file:') {
   fresh = Promise.all([
-    fetch('manifest.json').then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
     fetch(GS_CSV_URL).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(decodeBuf),
   ]).then(([m, csv]) => { if (m) MANIFEST = m; buildRefs(csv); }).catch(() => {});
 }
@@ -195,7 +197,8 @@ if (TREE) {
   $id('dtLegend').innerHTML = Object.entries(TV.SUB_COLORS).filter(([k]) => used.has(k))
     .map(([k, c]) => `<span><i style="background:${c}"></i>${k === 'clavipalpis group' ? 'clavipalpis 群' : esc(k)}${k === 'Trichohelea' ? '（鋏蠓屬）' : ''}</span>`).join('') +
     '<span><i style="background:#6d7d92"></i>其他／未填亞屬</span>';
-  $id('dtMeta').textContent = `樹的資料：${TREE.built}。之後新增的序列可以馬上比對，但要重新產生樹才會出現在樹上。`;
+  $id('dtMeta').textContent = L(`樹的資料：${TREE.built}。之後新增的序列可以馬上比對，但要重新產生樹才會出現在樹上。`,
+    `Tree data: ${TREE.built}. Sequences added later can be matched right away, but appear on the tree only after it is rebuilt.`);
 } else $id('dnTreePanel').hidden = true;
 const otuName = k => TV.nameOf(TREE, k);
 
@@ -236,7 +239,7 @@ $id('dnDemo').addEventListener('click', () => {
   const r = pool[Math.floor(Math.random() * pool.length)];
   const s = r.seq.slice(20, 420).split('');
   for (let i = 37; i < s.length; i += 97) s[i] = s[i] === 'A' ? 'G' : 'A';
-  ta.value = `>範例：取自 ${r.id} 的一段，改了 ${Math.floor((s.length - 38) / 97) + 1} 個鹼基\n` + s.join('').match(/.{1,60}/g).join('\n');
+  ta.value = L(`>範例：取自 ${r.id} 的一段，改了 ${Math.floor((s.length - 38) / 97) + 1} 個鹼基\n`, `>example: part of ${r.id} with ${Math.floor((s.length - 38) / 97) + 1} bases changed\n`) + s.join('').match(/.{1,60}/g).join('\n');
   showLen();
   run();
 });
@@ -254,10 +257,10 @@ function run() {
   const seq = qs[0] ? qs[0].seq : '';
   const out = $id('dnOut');
   if (seq.length < 100) {
-    out.innerHTML = `<div class="dn-msg">${seq.length ? `序列只有 ${seq.length} bp，至少需要 100 bp 才能可靠比對。` : '請先貼上序列。'}</div>`;
+    out.innerHTML = `<div class="dn-msg">${seq.length ? L(`序列只有 ${seq.length} bp，至少需要 100 bp 才能可靠比對。`, `The sequence is only ${seq.length} bp; at least 100 bp is needed for a reliable match.`) : '請先貼上序列。'}</div>`;
     return;
   }
-  out.innerHTML = '<div class="dn-msg">比對中… <b id="dnProg">0</b> / ' + REFS.length + '</div>';
+  out.innerHTML = '<div class="dn-msg">' + L('比對中…', 'Matching…') + ' <b id="dnProg">0</b> / ' + REFS.length + '</div>';
   $id('dnGo').disabled = true;
   fresh.then(() => D.search(seq, REFS, (k, n) => { const p = $id('dnProg'); if (p) p.textContent = k; }))
     .then(res => { LAST = res; render(res, seq); })
@@ -267,14 +270,14 @@ function run() {
 // 一條序列結果的摘要：最像的名稱、相似度、判讀
 function summarize(res) {
   const hits = res.hits.filter(h => !h.short);
-  if (!hits.length) return { ok: false, verdict: '重疊太少，無法比對', cls: 'lo' };
+  if (!hits.length) return { ok: false, verdict: L('重疊太少，無法比對', 'Too little overlap to compare'), cls: 'lo' };
   const best = new Map();
   hits.forEach(h => { const k = nameOf(h.ref); if (!best.has(k)) best.set(k, h); });
   const G = [...best.entries()].sort((a, b) => b[1].id - a[1].id);
   const [name, h] = G[0];
   const ties = G.filter(([, g]) => h.id >= 0.98 && g.id >= 0.98 && h.id - g.id <= 0.01);
-  const verdict = h.id >= 0.98 ? (ties.length > 1 ? `${ties.length} 個名稱都 ≥ 98%，需配合形態` : '很可能是這個種')
-    : h.id >= 0.95 ? '接近，但不確定' : '本站沒有相近的序列';
+  const verdict = h.id >= 0.98 ? (ties.length > 1 ? L(`${ties.length} 個名稱都 ≥ 98%，需配合形態`, `${ties.length} names ≥ 98%, check morphology`) : L('很可能是這個種', 'Likely this species'))
+    : h.id >= 0.95 ? L('接近，但不確定', 'Close, but uncertain') : L('本站沒有相近的序列', 'No close sequence on this site');
   return { ok: true, name: ties.length > 1 ? ties.map(t => t[0]).join('／') : name, id: h.id, ref: h.ref, overlap: h.overlap, verdict, cls: band(h.id) };
 }
 
@@ -283,8 +286,8 @@ function runMany(qs) {
   const out = $id('dnOut');
   out.innerHTML = `
     <section class="dn-multi">
-      <p class="sp-kicker">BATCH · 多條序列比對</p>
-      <div class="dn-mhead"><h2>共 <b>${qs.length}</b> 條序列 <span id="dnMProg">比對中… 0 / ${qs.length}</span></h2>
+      <p class="sp-kicker">${L('BATCH · 多條序列比對', 'BATCH')}</p>
+      <div class="dn-mhead"><h2>${L(`共 <b>${qs.length}</b> 條序列`, `<b>${qs.length}</b> sequences`)} <span id="dnMProg">${L('比對中…', 'Matching…')} 0 / ${qs.length}</span></h2>
         <button type="button" id="dnCsv" class="dn-btn" disabled>下載結果（CSV）</button></div>
       <div class="dn-tablewrap"><table class="dn-table"><thead><tr><th>#</th><th>序列名稱</th><th>長度</th><th>最像的種</th><th>相似度</th><th>最像的標本</th><th>判讀</th></tr></thead><tbody id="dnMBody"></tbody></table></div>
       <p class="dn-note">點任一列，下方會顯示那條序列的詳細結果，並把它插到上方親緣樹。</p>
@@ -297,7 +300,7 @@ function runMany(qs) {
     body.querySelectorAll('tr').forEach((tr, k) => tr.classList.toggle('on', k === i));
     const r = results[i]; if (!r) return;
     const det = $id('dnDetail');
-    if (r.short) { det.innerHTML = `<div class="dn-msg">「${esc(r.q.name)}」只有 ${r.q.seq.length} bp，至少需要 100 bp 才能比對。</div>`; return; }
+    if (r.short) { det.innerHTML = `<div class="dn-msg">${L(`「${esc(r.q.name)}」只有 ${r.q.seq.length} bp，至少需要 100 bp 才能比對。`, `“${esc(r.q.name)}” is only ${r.q.seq.length} bp; at least 100 bp is needed.`)}</div>`; return; }
     render(r.res, r.q.seq, det, { title: r.q.name, scroll });
   };
   let i = 0;
@@ -311,7 +314,7 @@ function runMany(qs) {
       return;
     }
     const k = i++, q = qs[k];
-    $id('dnMProg').textContent = `比對中… ${k + 1} / ${qs.length}`;
+    $id('dnMProg').textContent = `${L('比對中…', 'Matching…')} ${k + 1} / ${qs.length}`;
     const done = r => {
       results[k] = r;
       const s = r.sum, tr = document.createElement('tr');
@@ -331,16 +334,17 @@ function runMany(qs) {
 
 function downloadCsv(results) {
   const cell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
-  const rows = [['序列名稱', '長度(bp)', '最像的種', '相似度(%)', '最像的標本', '重疊(bp)', '判讀']];
+  const rows = [L(['序列名稱', '長度(bp)', '最像的種', '相似度(%)', '最像的標本', '重疊(bp)', '判讀'],
+    ['Sequence', 'Length (bp)', 'Best match', 'Identity (%)', 'Closest specimen', 'Overlap (bp)', 'Interpretation'])];
   results.forEach(r => {
     const s = r.sum;
-    rows.push(r.short ? [r.q.name, r.q.seq.length, '', '', '', '', '太短，未比對'] : s.ok
+    rows.push(r.short ? [r.q.name, r.q.seq.length, '', '', '', '', L('太短，未比對', 'Too short, not matched')] : s.ok
       ? [r.q.name, r.q.seq.length, s.name, (s.id * 100).toFixed(1), s.ref.id, s.overlap, s.verdict]
       : [r.q.name, r.q.seq.length, '', '', '', '', s.verdict]);
   });
   const blob = new Blob(['﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'DNA比對結果.csv';
+  a.href = URL.createObjectURL(blob); a.download = L('DNA比對結果.csv', 'DNA_matching_results.csv');
   document.body.appendChild(a); a.click(); a.remove();
 }
 
@@ -348,7 +352,7 @@ function render(res, seq, out = $id('dnOut'), opts = {}) {
   const hits = res.hits.filter(h => !h.short);
   const onTree = placeOnTree(res);
   if (!hits.length) {
-    out.innerHTML = `<div class="dn-msg">和本站的序列重疊太少，無法比對。可能是不同的基因片段（本站是 COI）。${extLinks(seq)}</div>`;
+    out.innerHTML = `<div class="dn-msg">${L('和本站的序列重疊太少，無法比對。可能是不同的基因片段（本站是 COI）。', 'Too little overlap with the sequences on this site. It may be a different gene region (this site uses COI).')}${extLinks(seq)}</div>`;
     return;
   }
   // 依名稱整理：每個名稱取最高的相似度
@@ -364,26 +368,30 @@ function render(res, seq, out = $id('dnOut'), opts = {}) {
 
   let verdict;
   if (top.best.id >= 0.98 && ties.length > 1)
-    verdict = `<h2>相似度 ≥ 98% 的有 ${ties.length} 個名稱</h2><p>${ties.map(g => `<b>${esc(g.name)}</b>（${pct(g.best.id)}）`).join('、')}。這幾個在 COI 上很接近，需要配合形態特徵判斷。</p>`;
+    verdict = L(`<h2>相似度 ≥ 98% 的有 ${ties.length} 個名稱</h2><p>${ties.map(g => `<b>${esc(g.name)}</b>（${pct(g.best.id)}）`).join('、')}。這幾個在 COI 上很接近，需要配合形態特徵判斷。</p>`,
+      `<h2>${ties.length} names at ≥ 98% identity</h2><p>${ties.map(g => `<b>${esc(g.name)}</b> (${pct(g.best.id)})`).join(', ')}. These are very close in COI; use morphological characters to decide.</p>`);
   else if (top.best.id >= 0.98)
-    verdict = `<h2>很可能是 <b>${esc(top.name)}</b></h2><p>和本站 ${esc(top.best.ref.id)} 的序列相似度 ${pct(top.best.id)}${top.best.ref.sci ? `（<i>${esc(top.best.ref.sci)}</i>）` : ''}。下一個名稱是 ${G[1] ? `${esc(G[1].name)}（${pct(G[1].best.id)}）` : '無'}。</p>`;
+    verdict = L(`<h2>很可能是 <b>${esc(top.name)}</b></h2><p>和本站 ${esc(top.best.ref.id)} 的序列相似度 ${pct(top.best.id)}${top.best.ref.sci ? `（<i>${esc(top.best.ref.sci)}</i>）` : ''}。下一個名稱是 ${G[1] ? `${esc(G[1].name)}（${pct(G[1].best.id)}）` : '無'}。</p>`,
+      `<h2>Likely <b>${esc(top.name)}</b></h2><p>${pct(top.best.id)} identical to specimen ${esc(top.best.ref.id)} on this site${top.best.ref.sci ? ` (<i>${esc(top.best.ref.sci)}</i>)` : ''}. Next name: ${G[1] ? `${esc(G[1].name)} (${pct(G[1].best.id)})` : 'none'}.</p>`);
   else if (top.best.id >= 0.95)
-    verdict = `<h2>最接近 <b>${esc(top.name)}</b>，但不確定</h2><p>最高相似度 ${pct(top.best.id)}，在 95–98% 之間：可能是近緣種，或同種但差異較大的族群。建議再到 BOLD 或 GenBank 比對。</p>`;
+    verdict = L(`<h2>最接近 <b>${esc(top.name)}</b>，但不確定</h2><p>最高相似度 ${pct(top.best.id)}，在 95–98% 之間：可能是近緣種，或同種但差異較大的族群。建議再到 BOLD 或 GenBank 比對。</p>`,
+      `<h2>Closest to <b>${esc(top.name)}</b>, but uncertain</h2><p>Highest identity ${pct(top.best.id)}, between 95 and 98%: possibly a related species, or the same species from a divergent population. Consider checking BOLD or GenBank.</p>`);
   else
-    verdict = `<h2>本站沒有相近的序列</h2><p>最高只有 ${pct(top.best.id)}（${esc(top.name)}），可能是本站還沒收錄的種。建議到 BOLD 或 GenBank 比對。</p>`;
+    verdict = L(`<h2>本站沒有相近的序列</h2><p>最高只有 ${pct(top.best.id)}（${esc(top.name)}），可能是本站還沒收錄的種。建議到 BOLD 或 GenBank 比對。</p>`,
+      `<h2>No close sequence on this site</h2><p>Highest identity is only ${pct(top.best.id)} (${esc(top.name)}); this species may not be on the site yet. Consider checking BOLD or GenBank.</p>`);
 
   out.innerHTML = `
     <section class="dn-verdict dn-${band(top.best.id)}">
-      <p class="sp-kicker">RESULT · 比對結果${opts.title ? ' · ' + esc(opts.title) : ''}${res.strand === 'rev' ? ' · 已自動轉成反向互補' : ''}</p>
+      <p class="sp-kicker">${L('RESULT · 比對結果', 'RESULT')}${opts.title ? ' · ' + esc(opts.title) : ''}${res.strand === 'rev' ? L(' · 已自動轉成反向互補', ' · reverse-complemented automatically') : ''}</p>
       ${verdict}
-      ${onTree != null ? `<p class="dn-treelink"><a href="#dnTreePanel">↑ 已把你的序列插到上方親緣樹（${esc(otuName(onTree))}旁），點這裡看位置</a></p>` : ''}
+      ${onTree != null ? `<p class="dn-treelink"><a href="#dnTreePanel">${L(`↑ 已把你的序列插到上方親緣樹（${esc(otuName(onTree))}旁），點這裡看位置`, `↑ Your sequence was placed on the tree above (next to ${esc(otuName(onTree))}); click to see where`)}</a></p>` : ''}
       ${extLinks(seq)}
     </section>
     <div class="dn-main">
       <section>
-        <p class="filter-title">最相近的標本 <b>前 ${Math.min(10, hits.length)} 筆</b></p>
+        <p class="filter-title">${L(`最相近的標本 <b>前 ${Math.min(10, hits.length)} 筆</b>`, `Closest specimens <b>top ${Math.min(10, hits.length)}</b>`)}</p>
         <div id="dnHits"></div>
-        <button type="button" id="dnMore" class="dn-btn dn-more"${hits.length > 10 ? '' : ' hidden'}>顯示全部 ${hits.length} 筆</button>
+        <button type="button" id="dnMore" class="dn-btn dn-more"${hits.length > 10 ? '' : ' hidden'}>${L(`顯示全部 ${hits.length} 筆`, `Show all ${hits.length}`)}</button>
       </section>
       <aside>
         <p class="filter-title">依名稱 <b>${G.length}</b></p>
@@ -415,7 +423,7 @@ function hitRow(h, i, q) {
     <div class="dn-info">
       <a href="specimens.html#${encodeURIComponent(r.id)}"><b>${esc(nameOf(r))}</b> <span class="dn-id">${esc(r.id)}</span></a>
       <i>${esc(r.sci)}</i>
-      <small>重疊 ${h.overlap} bp · 不同 ${h.diff} 個${h.gaps ? ` · 缺口 ${h.gaps}` : ''}${r.qual && !/^NA$/i.test(r.qual) ? ` · <em>序列品質：${esc(r.qual)}</em>` : ''}</small>
+      <small>${L(`重疊 ${h.overlap} bp · 不同 ${h.diff} 個`, `overlap ${h.overlap} bp · ${h.diff} differences`)}${h.gaps ? L(` · 缺口 ${h.gaps}`, ` · ${h.gaps} gaps`) : ''}${r.qual && !/^NA$/i.test(r.qual) ? ` · <em>${L('序列品質：', 'Sequence quality: ')}${esc(r.qual)}</em>` : ''}</small>
     </div>
     <div class="dn-score dn-${band(h.id)}"><b>${pct(h.id)}</b><button type="button" class="dn-aln-btn">看比對</button></div>`;
   if (img) {
@@ -449,12 +457,12 @@ function alnView(q, r) {
       rh += cls ? `<span class="${cls}">${rs[k]}</span>` : rs[k];
     }
     const qn = (qs.match(/[^-]/g) || []).length, rn = (rs.match(/[^-]/g) || []).length;
-    html += `<div class="dn-blk"><span class="dn-lab">你的序列 ${String(qi).padStart(4)}</span>${qh}
+    html += `<div class="dn-blk"><span class="dn-lab">${L('你的序列 ', 'Query     ')}${String(qi).padStart(4)}</span>${qh}
 <span class="dn-lab">${' '.repeat(14)}</span>${mid}
 <span class="dn-lab">${esc(r.id.padEnd(9))}${String(ri).padStart(4)}</span>${rh}</div>`;
     qi += qn; ri += rn;
   }
-  box.innerHTML = `<p>重疊 ${a.overlap} bp：相同 ${a.same}、不同 ${a.diff}、缺口 ${a.gaps}${a.amb ? `、模糊鹼基 ${a.amb}（不計）` : ''}</p><pre>${html}</pre>`;
+  box.innerHTML = `<p>${L(`重疊 ${a.overlap} bp：相同 ${a.same}、不同 ${a.diff}、缺口 ${a.gaps}${a.amb ? `、模糊鹼基 ${a.amb}（不計）` : ''}`, `Overlap ${a.overlap} bp: ${a.same} identical, ${a.diff} different, ${a.gaps} gaps${a.amb ? `, ${a.amb} ambiguous bases (not counted)` : ''}`)}</p><pre>${html}</pre>`;
   return box;
 }
 

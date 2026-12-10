@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261208-9">
+  <link rel="stylesheet" href="style.css?v=529ea580">
+  <script src="lib/i18n.js?v=423658a7"></script>
 </head>
 <body>
 
@@ -33,8 +34,8 @@
   <div class="page-hero">
     <div class="page-hero-inner">
       <div class="page-hero-text">
-        <h1><em>Culicoides</em> 庫蠓</h1>
-        <p class="subtitle">
+        <h1 data-en="&lt;em&gt;Culicoides&lt;/em&gt;"><em>Culicoides</em> 庫蠓</h1>
+        <p class="subtitle" data-en="Image Collection of &lt;em&gt;Culicoides&lt;/em&gt; Specimens&lt;br&gt;&lt;span style=&quot;font-size:0.82rem&quot;&gt;Insect Parasites and Behavior Laboratory · Department of Entomology · National Taiwan University&lt;/span&gt;">
           Image Collection of <em>Culicoides</em> Specimens<br>
           國立臺灣大學昆蟲學系　昆蟲寄生蟲與行為研究室<br>
           <span style="font-size:0.82rem">Insect Parasites and Behavior Laboratory · Department of Entomology · National Taiwan University</span>
@@ -49,7 +50,7 @@
 
   <div class="read-progress" aria-hidden="true"><i></i></div>
 
-  <div class="page-content intro-page">
+  <div class="page-content intro-page" data-en-notice>
 
     <!-- 本頁目錄：寬螢幕固定在左側，窄螢幕是一排可左右滑的按鈕 -->
     <nav class="intro-toc" aria-label="本頁目錄">
@@ -64,14 +65,14 @@
 
 
     <!-- 重點摘要：數字可在網頁編輯器直接改 -->
-    <div class="intro-facts">
+    <div class="intro-facts" data-i18n-skip>
       <div class="fact"><p class="fact-num">6,000+</p><p class="fact-label">全球蠓科物種</p></div>
       <div class="fact"><p class="fact-num">82+</p><p class="fact-label">臺灣曾記錄的庫蠓種數</p></div>
       <div class="fact"><p class="fact-num">0–3,000 m</p><p class="fact-label">從海濱到高山都有分布</p></div>
       <div class="fact"><p class="fact-num">16</p><p class="fact-label">臺灣牛羊或庫蠓已檢出的蟲媒病毒</p></div>
     </div>
 
-    <div class="section" id="sec-about">
+    <div class="section" id="sec-about" data-i18n-skip>
       <h2 class="section-title">什麼是庫蠓？</h2>
       <p class="section-subtitle">About <em>Culicoides</em></p>
 
@@ -133,7 +134,7 @@
       </div>
     </div>
 
-    <div class="section" id="sec-compare">
+    <div class="section" id="sec-compare" data-i18n-skip>
       <h2 class="section-title">庫蠓與小黑蚊的差異</h2>
       <p class="section-subtitle"><em>Culicoides</em> vs. 小黑蚊 <em>Forcipomyia</em></p>
       <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.25rem">
@@ -196,7 +197,7 @@
     <div class="section" id="sec-refs">
       <h2 class="section-title">參考文獻</h2>
       <p class="section-subtitle">References</p>
-      <p class="note">文中的引用可以點，會跳到對應的文獻。標「待補」的請在網頁編輯器直接點文字補上完整書目。</p>
+      <p class="note" data-en="Citations in the text are clickable and jump to the matching reference.">文中的引用可以點，會跳到對應的文獻。標「待補」的請在網頁編輯器直接點文字補上完整書目。</p>
       <ol class="ref-list">
         <li data-ref="borkent2020" data-au="Borkent and Dominiak" data-yr="2020">Borkent and Dominiak, 2020.<span class="todo">（完整書目待補）</span></li>
         <li data-ref="carrasquilla2010" data-au="Carrasquilla et al." data-yr="2010">Carrasquilla et al., 2010.<span class="todo">（完整書目待補）</span></li>
@@ -224,18 +225,18 @@
       <h2 class="section-title">如何引用本站</h2>
       <p class="section-subtitle">How to Cite · Contact</p>
       <div class="cite-box">
-        <p class="cite-text">國立臺灣大學昆蟲學系　昆蟲寄生蟲與行為研究室（2026）。庫蠓標本影像 Image Collection of <em>Culicoides</em> Specimens。https://mingchung310.github.io/Ceratopogonidae_photo/（擷取日期：年/月/日）</p>
+        <p class="cite-text" data-en-hide>國立臺灣大學昆蟲學系　昆蟲寄生蟲與行為研究室（2026）。庫蠓標本影像 Image Collection of <em>Culicoides</em> Specimens。https://mingchung310.github.io/Ceratopogonidae_photo/（擷取日期：年/月/日）</p>
         <p class="cite-text">Insect Parasites and Behavior Laboratory, Department of Entomology, National Taiwan University. (2026). Image Collection of <em>Culicoides</em> Specimens. https://mingchung310.github.io/Ceratopogonidae_photo/ (accessed YYYY-MM-DD)</p>
       </div>
       <dl class="cite-meta">
-        <dt>作者群</dt><dd><span style="white-space:nowrap">黃悠然（物種分類鑑定）</span>、<span style="white-space:nowrap">盧永仁（物種分類鑑定）</span>、<span style="white-space:nowrap">雷佳樺（硬體設備建置）</span>、<span style="white-space:nowrap">徐柏瑋（親緣關係分析）</span>、<span style="white-space:nowrap">蔡偉毅（野外標本採集）</span>、<span style="white-space:nowrap">巫卓言（DNA 定序）</span>、<span style="white-space:nowrap">曾皓祐（庫蠓病毒研究）</span>、<span style="white-space:nowrap">劉安琪（網頁設置）</span>、<span style="white-space:nowrap">王樸（標本挑選與整理）</span>、<span style="white-space:nowrap">高士弼（標本挑選與整理）</span>、<span style="white-space:nowrap">邱名鍾（研究主持）</span></dd>
-        <dt>經費來源</dt><dd><ul class="fund-list">
+        <dt>作者群</dt><dd data-i18n-skip><span style="white-space:nowrap">黃悠然（物種分類鑑定）</span>、<span style="white-space:nowrap">盧永仁（物種分類鑑定）</span>、<span style="white-space:nowrap">雷佳樺（硬體設備建置）</span>、<span style="white-space:nowrap">徐柏瑋（親緣關係分析）</span>、<span style="white-space:nowrap">蔡偉毅（野外標本採集）</span>、<span style="white-space:nowrap">巫卓言（DNA 定序）</span>、<span style="white-space:nowrap">曾皓祐（庫蠓病毒研究）</span>、<span style="white-space:nowrap">劉安琪（網頁設置）</span>、<span style="white-space:nowrap">王樸（標本挑選與整理）</span>、<span style="white-space:nowrap">高士弼（標本挑選與整理）</span>、<span style="white-space:nowrap">邱名鍾（研究主持）</span></dd>
+        <dt>經費來源</dt><dd data-i18n-skip><ul class="fund-list">
           <li><span class="fund-agency">衛生福利部疾病管制署</span><span class="fund-title">臺灣病媒生態監測與新興病媒傳染病風險防控策略整合研究</span><span class="fund-sub">子計畫四（臺灣地區庫蠓種類分布與分子資料庫建構）</span><span class="fund-no">MOHW115-CDC-C-104-113113</span></li>
           <li><span class="fund-agency">農業部</span><span class="fund-title">建立牛隻病媒輔助辨識系統資料庫供有害病媒與疾病爆發預警(I)(II)</span><span class="fund-no">114農科-1.3.2-科-27、115農科-1.3.2-科-23</span></li>
           <li><span class="fund-agency">農業部</span><span class="fund-title">AI 乳羊體態量測與羊臉辨識系統結合羊舍蠅類影像分類模型建構</span><span class="fund-no">115農科-1.3.2-科-22</span></li>
         </ul></dd>
-        <dt>照片使用</dt><dd>提供教育與研究使用，請註明引用來源；商業使用請另行聯絡。</dd>
-        <dt>聯絡我們</dt><dd>邱名鍾博士　<a href="mailto:mingchung310@ntu.edu.tw">mingchung310@ntu.edu.tw</a></dd>
+        <dt>照片使用</dt><dd data-i18n-skip>提供教育與研究使用，請註明引用來源；商業使用請另行聯絡。</dd>
+        <dt>聯絡我們</dt><dd data-i18n-skip>邱名鍾博士　<a href="mailto:mingchung310@ntu.edu.tw">mingchung310@ntu.edu.tw</a></dd>
         <dt>實驗室</dt><dd>國立臺灣大學昆蟲學系　昆蟲寄生蟲與行為研究室</dd>
       </dl>
     </div>
@@ -252,9 +253,9 @@
   </div>
 </footer>
 
-<script src="lastupdated.js"></script>
-<script src="data.js"></script>
-<script src="intro.js?v=20261208-1"></script>
+<script src="lastupdated.js?v=2c10bc95"></script>
+<script src="data.js?v=1077ba2f"></script>
+<script src="intro.js?v=1c549ac1"></script>
 <script>
 'use strict';
 

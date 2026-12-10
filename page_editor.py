@@ -370,8 +370,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         page = stamp(text, Locator(text).elements)
         cfg = json.dumps({"file": target.name, "hash": file_hash(raw), "token": TOKEN},
                          ensure_ascii=False)
+        # 編輯器旗標放在 <head> 最前面：lib/i18n.js 等在頁首就要知道是編輯器（一律中文、不翻譯）
+        flag = f'<script>window.__PAGE_EDITOR__ = {cfg};</script>\n'
+        h = page.lower().find("<head>")
+        page = page[:h + 6] + "\n" + flag + page[h + 6:] if h != -1 else flag + page
         inject = ('<link rel="stylesheet" href="/__editor__/editor.css">\n'
-                  f'<script>window.__PAGE_EDITOR__ = {cfg};</script>\n'
                   '<script src="/__editor__/editor.js"></script>\n')
         i = page.lower().rfind("</body>")
         page = page[:i] + inject + page[i:] if i != -1 else page + inject
