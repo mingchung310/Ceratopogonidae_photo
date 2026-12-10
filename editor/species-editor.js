@@ -104,7 +104,7 @@
       });
       tr.querySelector('button').onclick = () => {
         if (!confirm(`刪除「${s.zh || s.id}」？它的翅斑描述和檢索答案也會一起刪掉。`)) return;
-        WK.species.splice(i, 1); delete WK.notes[s.id];
+        WK.species.splice(i, 1); delete WK.notes[s.id]; if (WK.notes_en) delete WK.notes_en[s.id];
         WK.chars.forEach(c => c.options.forEach(o => { o.sp = o.sp.filter(x => x !== s.id); }));
         setDirty(); renderKey();
       };
@@ -113,6 +113,7 @@
   }
   function renameSp(from, to) {
     if (WK.notes[from]) { WK.notes[to] = WK.notes[from]; delete WK.notes[from]; }
+    if (WK.notes_en && WK.notes_en[from]) { WK.notes_en[to] = WK.notes_en[from]; delete WK.notes_en[from]; }
     WK.chars.forEach(c => c.options.forEach(o => { o.sp = o.sp.map(x => x === from ? to : x); }));
     if (curNote === from) curNote = to;
   }

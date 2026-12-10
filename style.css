@@ -1701,6 +1701,8 @@
       border: 1px dashed rgba(var(--accent-rgb),0.35); border-radius: 6px;
     }
     html[lang="en"] .site-title { letter-spacing: 0.04em; }
+    html[lang="en"] .wk-otxt b { padding-right: 5.2em; }   /* 英文「N species」較長 */
+    @media (max-width: 900px) { html[lang="en"] .wk-otxt b { padding-right: 0; } }
     /* 英文標題較長、手機上又多了語言按鈕：窄螢幕標題只留圖示（圖示仍連回首頁） */
     @media (max-width: 900px) { html[lang="en"] .site-title { font-size: 0; gap: 0; } }
     @media (max-width: 560px) { .site-title { font-size: 0 !important; gap: 0 !important; } }
