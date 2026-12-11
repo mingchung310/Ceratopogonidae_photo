@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=31b7e785">
+  <link rel="stylesheet" href="style.css?v=b5614e8d">
   <script src="lib/i18n.js?v=0e7e61d0"></script>
 </head>
 <body>
@@ -44,8 +44,8 @@
       <div class="wk-diagram" id="wkDiagram" aria-label="庫蠓翅膀示意圖"></div>
       <div class="wk-howto">
         <p class="sp-kicker">HOW TO USE · 使用方式</p>
-        <p data-en="For each question, click what you see on the wing; only matching species stay on the right. Skip questions you can’t see clearly; click a choice again to undo it. The small diagram beside each question marks the area to look at; click it to enlarge.">每一題點選你在翅膀上看到的樣子，右邊會只留下符合的種。看不清楚的題目直接跳過；選錯了再點一次就能取消。
-           每一題右邊的小圖標出要看的位置，點一下可放大。</p>
+        <p data-en="For each question, click what you see on the wing; only matching species stay on the right. Skip questions you can’t see clearly; click a choice again to undo it. A blue circle on each example photo marks the approximate area to look at.">每一題點選你在翅膀上看到的樣子，右邊會只留下符合的種。看不清楚的題目直接跳過；選錯了再點一次就能取消。
+           每個選項的例圖上，藍色圈是這題要看的大致位置。</p>
         <p class="wk-src" data-en="Currently covers &lt;b id=&quot;wkTotal2&quot;&gt;&lt;/b&gt; &lt;i&gt;Culicoides&lt;/i&gt; species. Characters follow our laboratory’s character matrix (refs. Lien 1997, 1998; Wirth &amp;amp; Hubert 1989; 虞以新 2006). Example images are from specimen photos on this site; the diagram marks only approximate areas.">目前收錄 <b id="wkTotal2"></b> 種庫蠓。特徵依本實驗室特徵矩陣整理（參考 Lien 1997, 1998；Wirth &amp; Hubert 1989；虞以新 2006）。
            例圖取自本站標本照片；位置圖只標示大致範圍。</p>
         <button type="button" id="wkReset" class="copy-link">↺ 全部重來</button>
@@ -141,16 +141,25 @@ function hiRegion(r) {
   r = r || stickyRegion;
   document.querySelectorAll('#wkDiagram .wk-reg').forEach(g => g.classList.toggle('on', g.dataset.r === r));
 }
-// 每一題旁邊的小位置圖：不用捲回上面，就能看到這題要看翅膀哪裡（點一下放大）
-function miniMap(key) {
-  const r = REGIONS[key];
-  if (!r) return '';
-  return `<button type="button" class="wk-mini" data-r="${key}" aria-label="${esc(r.t)}">
-    <svg viewBox="0 0 900 481" aria-hidden="true">
-      <image href="thumbs/Cer48/0.Cer48 Wings.jpg" x="0" y="0" width="900" height="481"/>
-      <ellipse class="wk-mini-dim" cx="${r.x}" cy="${r.y}" rx="${r.rx + 6}" ry="${r.ry + 6}"/>
-      <ellipse class="wk-mini-hit" cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}"/>
-    </svg><span class="wk-mini-cap">${esc(r.t)}</span></button>`;
+// 例圖上直接圈出位置：每張例圖量好的對位（由上方位置圖座標換算到該照片，[寬, 高, a, b, c, d, e, f]）
+// 沒列在這裡的照片（例如之後換了封面）就只顯示照片、不畫圈。
+const WING_FIT = {
+  "images/Cer17/0.Cer17 Wings.png": [480, 417, 0.5084, 0.3739, -0.058, 0.7037, 23.1355, -140.9919],
+  "images/Cer44/0.Cer44 Wings.png": [437, 480, -0.2597, -0.3908, 0.5203, -0.1123, 212.0776, 460.6194],
+  "images/Cer21/0.cer21_win_4x.png": [480, 242, 0.5364, 0.0349, 0.0015, 0.4921, -7.2944, -16.2883],
+  "images/Cer13/0.0.Cer13 Wings.png": [480, 376, 0.5555, -0.2398, 0.2497, 0.4746, -61.8151, 195.6626],
+  "images/Cer27/0.Cer27 Wings.png": [480, 413, 0.5293, -0.3293, -0.0069, 0.6978, -2.0143, 222.2227],
+  "images/Cer1/0.cer1_win_4x_1.png": [480, 270, 0.3228, 0.016, 0.0139, 0.3245, 94.1577, 42.3973],
+  "images/Cer48/0.Cer48 Wings.png": [480, 257, 0.5333, -0.0, 0.0, 0.5333, 0.0, 0.0]
+};
+function exFigure(src, key) {
+  const f = WING_FIT[src], r = REGIONS[key];
+  if (!f || !r) return null;
+  const [w, h, ...m] = f;
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <image href="${esc(thumbOf(src))}" x="0" y="0" width="${w}" height="${h}"/>
+    <g transform="matrix(${m.join(' ')})"><ellipse class="wk-ex-ring" cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}" vector-effect="non-scaling-stroke"/>
+    <ellipse class="wk-ex-hit" cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}" vector-effect="non-scaling-stroke"/></g></svg>`;
 }
 
 // ── 題目與結果 ──
@@ -170,44 +179,25 @@ function renderQuestions() {
     const q = document.createElement('div');
     q.className = 'wk-q' + (c.extra ? ' wk-extra' : '');
     q.innerHTML = `<div class="wk-qhead"><span class="wk-no">${String(qi + 1).padStart(2, '0')}</span>
-      <div class="wk-qtxt"><h3>${esc(T(c, 'title'))}</h3><p>${esc(T(c, 'hint'))}</p></div>${miniMap(c.region)}</div><div class="wk-opts"></div>`;
+      <div><h3>${esc(T(c, 'title'))}</h3><p>${esc(T(c, 'hint'))}</p></div></div><div class="wk-opts"></div>`;
     c.options.forEach((o, oi) => {
       const ex = o.sp.map(id => SP.get(id)).find(s => s.wings.length);
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'wk-opt';
-      b.innerHTML = `<span class="wk-ex">${ex ? '<img alt="" loading="lazy">' : '<i>無例圖</i>'}</span>
+      const fig = ex && exFigure(ex.wings[0], c.region);
+      b.innerHTML = `<span class="wk-ex">${fig || (ex ? '<img alt="" loading="lazy">' : '<i>無例圖</i>')}</span>
         <span class="wk-otxt"><b>${esc(T(o, 'label'))}</b><small>${ex ? (EN ? `e.g. <i>${esc(ex.genus.charAt(0))}. ${esc(ex.id)}</i>` : `例：${esc(ex.zh)}`) : ''}</small><em class="wk-cnt"></em></span>`;
-      if (ex) setThumb(b.querySelector('img'), ex.wings[0]);
+      if (fig) { const im = b.querySelector('image'); im.addEventListener('error', () => im.setAttribute('href', ex.wings[0]), { once: true }); }
+      else if (ex) setThumb(b.querySelector('img'), ex.wings[0]);
       b.addEventListener('click', () => { PICK[c.id] = PICK[c.id] === oi ? null : oi; stickyRegion = c.region || stickyRegion; hiRegion(c.region); update(); });
       b.dataset.q = c.id; b.dataset.o = oi;
       q.querySelector('.wk-opts').appendChild(b);
     });
-    const mini = q.querySelector('.wk-mini');
-    if (mini) mini.addEventListener('click', () => openMini(c));
     q.addEventListener('mouseenter', () => hiRegion(c.region));
     q.addEventListener('mouseleave', () => hiRegion(''));
     q.addEventListener('focusin', () => hiRegion(c.region));
     box.appendChild(q);
   });
-}
-
-// 點小位置圖：放大顯示整片翅膀與這題的位置
-function openMini(c) {
-  let ov = $id('wkZoom');
-  if (!ov) {
-    ov = document.createElement('div');
-    ov.id = 'wkZoom'; ov.className = 'wk-zoom'; ov.setAttribute('role', 'dialog');
-    ov.addEventListener('click', () => ov.classList.remove('show'));
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') ov.classList.remove('show'); });
-    document.body.appendChild(ov);
-  }
-  const r = REGIONS[c.region];
-  ov.innerHTML = `<div class="wk-zoom-box"><p class="wk-zoom-t">${esc(T(c, 'title'))}<span>${esc(r.t)}</span></p>
-    <svg viewBox="0 0 900 481" role="img">
-      <image href="images/Cer48/0.Cer48 Wings.png" x="0" y="0" width="900" height="481"/>
-      <g class="wk-reg on"><ellipse cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}"/></g>
-    </svg><p class="wk-zoom-x">✕ <span>關閉</span></p></div>`;
-  ov.classList.add('show');
 }
 
 function update() {
