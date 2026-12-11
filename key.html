@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=2b61dd38">
-  <script src="lib/i18n.js?v=0e7e61d0"></script>
+  <link rel="stylesheet" href="style.css?v=2557506d">
+  <script src="lib/i18n.js?v=3cead2ca"></script>
 </head>
 <body>
 
@@ -44,8 +44,8 @@
       <div class="wk-diagram" id="wkDiagram" aria-label="庫蠓翅膀示意圖"></div>
       <div class="wk-howto">
         <p class="sp-kicker">HOW TO USE · 使用方式</p>
-        <p data-en="For each question, click what you see on the wing; only matching species stay on the right. Skip questions you can’t see clearly; click a choice again to undo it. On each example photo, the area to look at stays bright and the rest is dimmed (approximate).">每一題點選你在翅膀上看到的樣子，右邊會只留下符合的種。看不清楚的題目直接跳過；選錯了再點一次就能取消。
-           每個選項的例圖上，亮起來的地方是這題要看的大致位置，其他部分會調暗。</p>
+        <p data-en="For each question, click what you see on the wing; only matching species stay on the right. Skip questions you can’t see clearly; click a choice again to undo it. On each example photo, the area to look at stays bright and the rest is dimmed (approximate). Click a photo to see the whole wing enlarged.">每一題點選你在翅膀上看到的樣子，右邊會只留下符合的種。看不清楚的題目直接跳過；選錯了再點一次就能取消。
+           每個選項的例圖上，亮起來的地方是這題要看的大致位置，其他部分會調暗；點照片可放大看整片翅膀。</p>
         <p class="wk-src" data-en="Currently covers &lt;b id=&quot;wkTotal2&quot;&gt;&lt;/b&gt; &lt;i&gt;Culicoides&lt;/i&gt; species. Characters follow our laboratory’s character matrix (refs. Lien 1997, 1998; Wirth &amp;amp; Hubert 1989; 虞以新 2006). Example images are from specimen photos on this site; the diagram marks only approximate areas.">目前收錄 <b id="wkTotal2"></b> 種庫蠓。特徵依本實驗室特徵矩陣整理（參考 Lien 1997, 1998；Wirth &amp; Hubert 1989；虞以新 2006）。
            例圖取自本站標本照片；位置圖只標示大致範圍。</p>
         <button type="button" id="wkReset" class="copy-link">↺ 全部重來</button>
@@ -153,7 +153,7 @@ const WING_FIT = {
   "images/Cer48/0.Cer48 Wings.png": [480, 257, 0.5333, -0.0, 0.0, 0.5333, 0.0, 0.0]
 };
 let figN = 0;
-function exFigure(src, key) {
+function exFigure(src, key, big) {
   const f = WING_FIT[src], r = REGIONS[key];
   if (!f || !r) return null;
   const [w, h, ...m] = f, id = 'wkf' + (++figN);
@@ -162,8 +162,37 @@ function exFigure(src, key) {
     <defs><filter id="${id}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
     <mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fff"/>
     <g transform="matrix(${m.join(' ')})"><ellipse cx="${r.x}" cy="${r.y}" rx="${r.rx + 14}" ry="${r.ry + 14}" fill="#000" filter="url(#${id}b)"/></g></mask></defs>
-    <image href="${esc(thumbOf(src))}" x="0" y="0" width="${w}" height="${h}"/>
+    <image href="${esc(big ? src : thumbOf(src))}" x="0" y="0" width="${w}" height="${h}"/>
     <rect class="wk-ex-dim" width="${w}" height="${h}" mask="url(#${id}m)"/></svg>`;
+}
+
+// 點例圖：全螢幕放大整片翅膀（保留聚光），可在放大畫面直接選這個選項
+function openZoom(c, o, ex, pick, isOn) {
+  let ov = $id('wkZoom');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'wkZoom'; ov.className = 'wk-zoom'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.wk-zoom-close')) closeZoom(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeZoom(); });
+    document.body.appendChild(ov);
+  }
+  const src = ex.wings[0];
+  ov.innerHTML = `<div class="wk-zoom-box">
+    <div class="wk-zoom-head"><div><b>${esc(T(c, 'title'))}</b><span>${esc(T(o, 'label'))}</span>
+      <small>${EN ? `e.g. <i>${esc(ex.genus)} ${esc(ex.id)}</i>` : `例：${esc(ex.zh)} <i>${esc(ex.genus)} ${esc(ex.id)}</i>`}</small></div>
+      <button type="button" class="wk-zoom-close" aria-label="關閉">✕</button></div>
+    <div class="wk-zoom-fig">${exFigure(src, c.region, true) || `<img alt="" src="${esc(src)}">`}</div>
+    <div class="wk-zoom-foot"><button type="button" class="copy-link wk-zoom-pick">${isOn() ? '取消選擇' : '✓ 選這個'}</button>
+      <button type="button" class="copy-link wk-zoom-close">關閉</button></div></div>`;
+  ov.querySelector('.wk-zoom-pick').addEventListener('click', () => { pick(); closeZoom(); });
+  ov.classList.add('show');
+  document.documentElement.classList.add('wk-noscroll');
+  ov.querySelector('.wk-zoom-pick').focus({ preventScroll: true });
+}
+function closeZoom() {
+  const ov = $id('wkZoom');
+  if (ov) ov.classList.remove('show');
+  document.documentElement.classList.remove('wk-noscroll');
 }
 
 // ── 題目與結果 ──
@@ -189,11 +218,15 @@ function renderQuestions() {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'wk-opt';
       const fig = ex && exFigure(ex.wings[0], c.region);
-      b.innerHTML = `<span class="wk-ex">${fig || (ex ? '<img alt="" loading="lazy">' : '<i>無例圖</i>')}</span>
+      b.innerHTML = `<span class="wk-ex">${fig || (ex ? '<img alt="" loading="lazy">' : '<i>無例圖</i>')}${ex ? '<span class="wk-zoomhint" aria-hidden="true">⤢</span>' : ''}</span>
         <span class="wk-otxt"><b>${esc(T(o, 'label'))}</b><small>${ex ? (EN ? `e.g. <i>${esc(ex.genus.charAt(0))}. ${esc(ex.id)}</i>` : `例：${esc(ex.zh)}`) : ''}</small><em class="wk-cnt"></em></span>`;
       if (fig) { const im = b.querySelector('image'); im.addEventListener('error', () => im.setAttribute('href', ex.wings[0]), { once: true }); }
       else if (ex) setThumb(b.querySelector('img'), ex.wings[0]);
-      b.addEventListener('click', () => { PICK[c.id] = PICK[c.id] === oi ? null : oi; stickyRegion = c.region || stickyRegion; hiRegion(c.region); update(); });
+      const pick = () => { PICK[c.id] = PICK[c.id] === oi ? null : oi; stickyRegion = c.region || stickyRegion; hiRegion(c.region); update(); };
+      b.addEventListener('click', e => {
+        if (ex && e.target.closest('.wk-ex')) { openZoom(c, o, ex, pick, () => PICK[c.id] === oi); return; }   // 點照片：放大看整片翅膀
+        pick();                                                                                              // 點文字：選這個
+      });
       b.dataset.q = c.id; b.dataset.o = oi;
       q.querySelector('.wk-opts').appendChild(b);
     });
