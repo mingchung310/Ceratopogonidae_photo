@@ -1195,6 +1195,12 @@
     .wk-q { border: 1px solid var(--border); background: rgba(11,17,27,0.85); padding: 0.9rem 1rem; transition: border-color 0.2s; }
     .wk-q:hover { border-color: rgba(var(--accent-rgb),0.4); }
     .wk-q.done { border-color: rgba(var(--accent-rgb),0.6); }
+    .wk-q { scroll-margin-top: 84px; }
+    .wk-q.flash { animation: wkFlash 1.6s ease-out; }
+    @keyframes wkFlash { 0%, 30% { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 0 28px rgba(var(--accent-rgb),0.45); } 100% { box-shadow: none; } }
+    .wk-reg.link { cursor: pointer; }
+    .wk-reg.link:hover ellipse, .wk-reg.link:focus-visible ellipse { fill: rgba(var(--accent-rgb),0.25); stroke: #0891b2; stroke-dasharray: none; }
+    .wk-reg.link:focus { outline: none; }
     .wk-q.wk-extra { border-style: dashed; }
     .wk-qhead { display: flex; gap: 0.8rem; margin-bottom: 0.7rem; }
     .wk-no { font-family: var(--mono); color: var(--accent); font-size: 0.9rem; padding-top: 0.1rem; }

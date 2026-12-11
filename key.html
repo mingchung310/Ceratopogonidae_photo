@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=2557506d">
+  <link rel="stylesheet" href="style.css?v=570170ab">
   <script src="lib/i18n.js?v=3cead2ca"></script>
 </head>
 <body>
@@ -44,8 +44,8 @@
       <div class="wk-diagram" id="wkDiagram" aria-label="庫蠓翅膀示意圖"></div>
       <div class="wk-howto">
         <p class="sp-kicker">HOW TO USE · 使用方式</p>
-        <p data-en="For each question, click what you see on the wing; only matching species stay on the right. Skip questions you can’t see clearly; click a choice again to undo it. On each example photo, the area to look at stays bright and the rest is dimmed (approximate). Click a photo to see the whole wing enlarged.">每一題點選你在翅膀上看到的樣子，右邊會只留下符合的種。看不清楚的題目直接跳過；選錯了再點一次就能取消。
-           每個選項的例圖上，亮起來的地方是這題要看的大致位置，其他部分會調暗；點照片可放大看整片翅膀。</p>
+        <p data-en="For each question, click what you see on the wing; only matching species stay on the right. Skip questions you can’t see clearly; click a choice again to undo it. On each example photo, the area to look at stays bright and the rest is dimmed (approximate). Click a photo to see the whole wing enlarged; click an area on the diagram above to jump to its question.">每一題點選你在翅膀上看到的樣子，右邊會只留下符合的種。看不清楚的題目直接跳過；選錯了再點一次就能取消。
+           每個選項的例圖上，亮起來的地方是這題要看的大致位置，其他部分會調暗；點照片可放大看整片翅膀；點上方位置圖的某個位置，會直接跳到那一題。</p>
         <p class="wk-src" data-en="Currently covers &lt;b id=&quot;wkTotal2&quot;&gt;&lt;/b&gt; &lt;i&gt;Culicoides&lt;/i&gt; species. Characters follow our laboratory’s character matrix (refs. Lien 1997, 1998; Wirth &amp;amp; Hubert 1989; 虞以新 2006). Example images are from specimen photos on this site; the diagram marks only approximate areas.">目前收錄 <b id="wkTotal2"></b> 種庫蠓。特徵依本實驗室特徵矩陣整理（參考 Lien 1997, 1998；Wirth &amp; Hubert 1989；虞以新 2006）。
            例圖取自本站標本照片；位置圖只標示大致範圍。</p>
         <button type="button" id="wkReset" class="copy-link">↺ 全部重來</button>
@@ -233,6 +233,7 @@ function renderQuestions() {
     q.addEventListener('mouseenter', () => hiRegion(c.region));
     q.addEventListener('mouseleave', () => hiRegion(''));
     q.addEventListener('focusin', () => hiRegion(c.region));
+    if (c.region) q.dataset.region = c.region;
     box.appendChild(q);
   });
 }
@@ -275,6 +276,20 @@ function update() {
 $id('wkTotal').textContent = $id('wkTotal2').textContent = K.species.length;
 $id('wkReset').addEventListener('click', () => { Object.keys(PICK).forEach(k => delete PICK[k]); update(); });
 renderQuestions();
+// 點上方位置圖的某個位置：直接跳到那一題，並短暫閃一下
+document.querySelectorAll('#wkDiagram .wk-reg').forEach(g => {
+  const q = document.querySelector(`.wk-q[data-region="${g.dataset.r}"]`);
+  if (!q) return;
+  g.classList.add('link');
+  g.setAttribute('role', 'link'); g.setAttribute('tabindex', '0');
+  const go = () => {
+    q.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    q.classList.remove('flash'); void q.offsetWidth; q.classList.add('flash');
+    stickyRegion = g.dataset.r; hiRegion(g.dataset.r);
+  };
+  g.addEventListener('click', go);
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+});
 update();
 
 if (window.LAST_UPDATED) {
