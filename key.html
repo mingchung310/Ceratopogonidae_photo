@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=570170ab">
-  <script src="lib/i18n.js?v=3cead2ca"></script>
+  <link rel="stylesheet" href="style.css?v=4de9ac86">
+  <script src="lib/i18n.js?v=1f02e273"></script>
 </head>
 <body>
 
@@ -240,25 +240,25 @@ function renderQuestions() {
 
 function update() {
   const left = alive();
-  // 每個選項：選了之後還剩幾種
+  // 每個選項都保持可選（不因其他題的選擇而變暗或排除）；數字是有這個特徵的種數，不受其他題影響
   document.querySelectorAll('.wk-opt').forEach(b => {
     const c = K.chars.find(x => x.id === b.dataset.q), oi = +b.dataset.o;
-    const saved = PICK[c.id]; PICK[c.id] = oi;
-    const n = alive().length; PICK[c.id] = saved;
-    b.classList.toggle('on', saved === oi);
-    b.classList.toggle('dead', saved !== oi && n === 0);
-    b.querySelector('.wk-cnt').textContent = `${n} 種`;
+    b.classList.toggle('on', PICK[c.id] === oi);
+    b.querySelector('.wk-cnt').textContent = `${c.options[oi].sp.length} 種`;
   });
   document.querySelectorAll('.wk-q').forEach((q, i) => q.classList.toggle('done', PICK[K.chars[i].id] != null));
   ['wkLeft', 'wkLeft2', 'wkLeft3'].forEach(id => { $id(id).textContent = left.length; });
 
   const list = $id('wkList');
   list.innerHTML = '';
-  const order = [...left, ...K.species.map(s => s.id).filter(id => !left.includes(id))];
-  order.forEach(id => {
-    const s = SP.get(id), ok = left.includes(id);
+  // 只列出符合目前所有選擇的種；一個都沒有就直接說沒有
+  if (!left.length) {
+    list.innerHTML = `<div class="wk-none"><b>沒有符合的種類</b><span>目前的選擇組合找不到符合的種，可以檢查看看有沒有選錯的題目，或按「全部重來」。</span></div>`;
+  }
+  left.forEach(id => {
+    const s = SP.get(id), ok = true;
     const a = document.createElement(s.dataKey ? 'a' : 'div');
-    a.className = 'wk-sp' + (ok ? '' : ' out');
+    a.className = 'wk-sp';
     if (s.dataKey) a.href = 'specimens.html#sp=' + encodeURIComponent(s.dataKey);
     const n = (EN && K.notesEn[id]) || K.notes[id] || {};
     a.innerHTML = `<span class="wk-spimg">${s.wings.length ? '<img alt="" loading="lazy">' : '🦟'}</span>
