@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=b5614e8d">
+  <link rel="stylesheet" href="style.css?v=2b61dd38">
   <script src="lib/i18n.js?v=0e7e61d0"></script>
 </head>
 <body>
@@ -44,8 +44,8 @@
       <div class="wk-diagram" id="wkDiagram" aria-label="庫蠓翅膀示意圖"></div>
       <div class="wk-howto">
         <p class="sp-kicker">HOW TO USE · 使用方式</p>
-        <p data-en="For each question, click what you see on the wing; only matching species stay on the right. Skip questions you can’t see clearly; click a choice again to undo it. A blue circle on each example photo marks the approximate area to look at.">每一題點選你在翅膀上看到的樣子，右邊會只留下符合的種。看不清楚的題目直接跳過；選錯了再點一次就能取消。
-           每個選項的例圖上，藍色圈是這題要看的大致位置。</p>
+        <p data-en="For each question, click what you see on the wing; only matching species stay on the right. Skip questions you can’t see clearly; click a choice again to undo it. On each example photo, the area to look at stays bright and the rest is dimmed (approximate).">每一題點選你在翅膀上看到的樣子，右邊會只留下符合的種。看不清楚的題目直接跳過；選錯了再點一次就能取消。
+           每個選項的例圖上，亮起來的地方是這題要看的大致位置，其他部分會調暗。</p>
         <p class="wk-src" data-en="Currently covers &lt;b id=&quot;wkTotal2&quot;&gt;&lt;/b&gt; &lt;i&gt;Culicoides&lt;/i&gt; species. Characters follow our laboratory’s character matrix (refs. Lien 1997, 1998; Wirth &amp;amp; Hubert 1989; 虞以新 2006). Example images are from specimen photos on this site; the diagram marks only approximate areas.">目前收錄 <b id="wkTotal2"></b> 種庫蠓。特徵依本實驗室特徵矩陣整理（參考 Lien 1997, 1998；Wirth &amp; Hubert 1989；虞以新 2006）。
            例圖取自本站標本照片；位置圖只標示大致範圍。</p>
         <button type="button" id="wkReset" class="copy-link">↺ 全部重來</button>
@@ -152,14 +152,18 @@ const WING_FIT = {
   "images/Cer1/0.cer1_win_4x_1.png": [480, 270, 0.3228, 0.016, 0.0139, 0.3245, 94.1577, 42.3973],
   "images/Cer48/0.Cer48 Wings.png": [480, 257, 0.5333, -0.0, 0.0, 0.5333, 0.0, 0.0]
 };
+let figN = 0;
 function exFigure(src, key) {
   const f = WING_FIT[src], r = REGIONS[key];
   if (!f || !r) return null;
-  const [w, h, ...m] = f;
+  const [w, h, ...m] = f, id = 'wkf' + (++figN);
+  // 聚光：要看的位置保持明亮，其餘部分調暗（邊緣柔和，不在特徵上畫線）
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs><filter id="${id}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+    <mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fff"/>
+    <g transform="matrix(${m.join(' ')})"><ellipse cx="${r.x}" cy="${r.y}" rx="${r.rx + 14}" ry="${r.ry + 14}" fill="#000" filter="url(#${id}b)"/></g></mask></defs>
     <image href="${esc(thumbOf(src))}" x="0" y="0" width="${w}" height="${h}"/>
-    <g transform="matrix(${m.join(' ')})"><ellipse class="wk-ex-ring" cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}" vector-effect="non-scaling-stroke"/>
-    <ellipse class="wk-ex-hit" cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}" vector-effect="non-scaling-stroke"/></g></svg>`;
+    <rect class="wk-ex-dim" width="${w}" height="${h}" mask="url(#${id}m)"/></svg>`;
 }
 
 // ── 題目與結果 ──
