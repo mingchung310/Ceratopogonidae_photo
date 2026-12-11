@@ -1249,6 +1249,9 @@
     }
     a.wk-sp:hover { border-color: var(--accent); }
     .wk-sp.out { opacity: 0.25; filter: grayscale(1); }
+    .wk-none { border: 1px dashed rgba(var(--accent-rgb),0.5); padding: 1rem; display: grid; gap: 0.4rem; }
+    .wk-none b { color: #fff; font-weight: 400; font-size: 1rem; }
+    .wk-none span { color: var(--muted); font-size: 0.82rem; line-height: 1.7; }
     .wk-spimg { aspect-ratio: 9/5; background: #04070b; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .wk-spimg img { width: 100%; height: 100%; object-fit: contain; }
     .wk-sptxt { display: grid; min-width: 0; }
