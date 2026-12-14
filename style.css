@@ -1864,4 +1864,3 @@
     .ck-namebox { flex: 1; min-width: 0; }
     .ck-zhname { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; margin-top: 0.1rem; }
     .ck-zhmain { color: var(--accent-text); font-size: 0.95rem; letter-spacing: 0.08em; }
-    .ck-zhlit { color: var(--muted); font-size: 0.76rem; }
