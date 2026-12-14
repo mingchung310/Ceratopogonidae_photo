@@ -110,8 +110,8 @@ def main(src):
             sp = None
         elif lvl == 1:                                 # 種
             g = groups[-1]
-            ep = plain([r for r in lines[0] if r[2]]) or plain(lines[0]).split()[0]
-            sp = {"no": len(g["species"]) + 1, "ep": ep.strip(),
+            ep = next((t for t, _, b in lines[0] if b and t.strip()), plain(lines[0]))   # 第一段粗體 = 種小名
+            sp = {"no": len(g["species"]) + 1, "ep": ep.split()[0],
                   "head": to_html(lines[0]), "syn": [], "distLabel": "", "dist": []}
             g["species"].append(sp)
             for l in lines[1:]:
