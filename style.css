@@ -710,6 +710,7 @@
     }
     /* 小張原圖（解析度低，不放大） */
     .fig-float-right.fig-small, .fig-float-left.fig-small { max-width: 220px; }
+    figcaption .cap-title { color: #facc15; }
 
     /* ── Footer ──────────────────────────────────────────────────── */
     footer {
