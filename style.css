@@ -1865,3 +1865,6 @@
     .ck-zhname { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; margin-top: 0.1rem; }
     .ck-zhmain { color: var(--accent-text); font-size: 0.95rem; letter-spacing: 0.08em; }
     .ck-zhlit { color: #facc15; font-size: 0.76rem; }
+    .ck-cite { margin: 0.2rem 0 1rem; padding: 0.55rem 0.9rem; font-size: 0.9rem; color: var(--text);
+      border: 1px solid rgba(var(--accent-rgb),0.3); border-left: 3px solid var(--accent); background: rgba(var(--accent-rgb),0.05); }
+    .ck-cite-label { font-family: var(--mono); color: var(--accent-text); letter-spacing: 0.08em; }
