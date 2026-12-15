@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css?v=ec929f11">
   <link rel="stylesheet" href="style.css?v=bc90d540">
-  <script src="lib/i18n.js?v=ff8a2732"></script>
+  <script src="lib/i18n.js?v=36e00ca7"></script>
 </head>
 <body>
 
@@ -190,6 +190,7 @@
 <script src="lib/leaflet/leaflet.js?v=5a640ff8"></script>
 <script src="lib/taiwan-lines.js?v=65f34d2e"></script>
 <script src="lib/taiwan-towns.js?v=fd673b7a"></script>
+<script src="lib/place-en.js?v=5f8de29d"></script>
 <script src="lib/wing-key-data.js?v=877bd999"></script>
 <script src="lib/species-notes.js?v=2c45aeb9"></script>
 <script src="lib/wing-key.js?v=b843cba9"></script>
@@ -345,7 +346,7 @@ function currentFilters() {
 
 // 判斷某筆是否符合篩選；ignore 指定要略過的某個條件（用於計算該下拉的可選項）
 function rowMatches(d, f, ignore) {
-  if (ignore !== 'q'   && f.q   && ![d.name, d.sciName, d['採集地'], d['寄主'], LOC.groups.get(d._loc)?.label]
+  if (ignore !== 'q'   && f.q   && ![d.name, d.sciName, d['採集地'], d['寄主'], LOC.groups.get(d._loc)?.label, I18N.en && LOC.groups.get(d._loc) ? locLabel(LOC.groups.get(d._loc)) : '']
         .some(v => (v || '').toLowerCase().includes(f.q))) return false;
   if (ignore !== 'cat' && f.cat && d.category !== f.cat) return false;
   if (ignore !== 'sub' && f.sub && `${d.category}|${d.subgenus}` !== f.sub) return false;
@@ -857,6 +858,9 @@ function townOf(lat, lon) {
 }
 
 const locName  = d => (d['採集地'] || '').replace(/\s+/g, ' ').trim();
+// 鄉鎮顯示名稱：英文模式用官方英文名（I18N.town / townShort，lib/place-en.js）；沒有座標的地點名維持原文
+const locLabel = g => g.county ? I18N.town(g.county, g.short) : g.label;
+const locShort = g => g.county ? I18N.townShort(g.county, g.short) : g.short;
 // 地點簡稱：去掉括號內的地址、開頭的縣市名，只留第一段（「花蓮縣 美崙溪 堤防邊」→「美崙溪」）
 const shortLoc = n => (n.replace(/[（(].*$/, '').replace(/^\S{2}[縣市]\s+/, '').trim().split(' ')[0] || n).slice(0, 14);
 // 「地點」選單用的名稱：去掉括號內的地址與開頭縣市名，保留描述（「沙婆噹 上游河道邊」）
@@ -916,7 +920,7 @@ function fillSites(counts, keep, flat) {
   items.forEach(({ id, s }) => {
     if (!flat && s.loc !== cur) {
       cur = s.loc; og = document.createElement('optgroup');
-      og.label = LOC.groups.get(s.loc)?.label || '其他'; siteFilter.appendChild(og);
+      og.label = LOC.groups.has(s.loc) ? locLabel(LOC.groups.get(s.loc)) : '其他'; siteFilter.appendChild(og);
     }
     const opt = document.createElement('option');
     opt.value = id; opt.textContent = counts.get(id) ? `${s.name}（${counts.get(id)}）` : s.name;
@@ -932,14 +936,14 @@ function fillLocality(counts, keep) {
   const rank = c => { const i = COUNTY_ORDER.indexOf(c); return i < 0 ? (c ? 98 : 99) : i; };
   const byCounty = new Map();
   [...counts.keys()].map(id => ({ id, g: LOC.groups.get(id) })).filter(x => x.g)
-    .sort((a, b) => rank(a.g.county) - rank(b.g.county) || a.g.short.localeCompare(b.g.short, 'zh-Hant'))
+    .sort((a, b) => rank(a.g.county) - rank(b.g.county) || locShort(a.g).localeCompare(locShort(b.g), I18N.L('zh-Hant', 'en')))
     .forEach(x => { const c = x.g.county || '沒有座標'; (byCounty.get(c) || byCounty.set(c, []).get(c)).push(x); });
   localityFilter.innerHTML = '<option value="">全部鄉鎮</option>';
   byCounty.forEach((items, county) => {
-    const og = document.createElement('optgroup'); og.label = county;
+    const og = document.createElement('optgroup'); og.label = I18N.t(I18N.place(county));
     items.forEach(({ id, g }) => {
       const opt = document.createElement('option');
-      opt.value = id; opt.textContent = counts.get(id) ? `${g.short}（${counts.get(id)}）` : g.short;
+      opt.value = id; opt.textContent = counts.get(id) ? `${locShort(g)}${I18N.L('（', ' (')}${counts.get(id)}${I18N.L('）', ')')}` : locShort(g);
       og.appendChild(opt);
     });
     localityFilter.appendChild(og);
@@ -1119,7 +1123,7 @@ function speciesInfo(key, rows) {
     subgenus: most(rows.map(d => d.subgenus)),
     group: most(rows.map(d => d._group)),
     // 採集地以鄉鎮為單位（例如「臺南市南化區」）；沒有座標的用地點簡稱
-    sites: [...new Set(rows.map(d => { const g = LOC.groups.get(d._loc); return g ? (g.county ? g.label : g.short) : ''; }).filter(Boolean))],
+    sites: [...new Set(rows.map(d => { const g = LOC.groups.get(d._loc); return g ? (g.county ? locLabel(g) : g.short) : ''; }).filter(Boolean))],
     hosts: [...new Set(rows.map(d => d['寄主']).filter(h => h && !/^(NA|N\/A|-)$/i.test(h)))],
     sexes,
     first: dates[0]?.s || '', last: dates[dates.length - 1]?.s || '',
@@ -1174,7 +1178,7 @@ function renderSpeciesPanel(f) {
       <div class="sp-rows">
         ${row('種群', info.group ? escapeHtml(info.group) : '')}
         ${row('標本', `<b>${info.rows.length}</b> 隻${sexTxt ? `（${sexTxt}）` : ''}`)}
-        ${row('採集地', info.sites.length ? `<b>${info.sites.length}</b> 個鄉鎮：${info.sites.map(escapeHtml).join('、')}` : '')}
+        ${row('採集地', info.sites.length ? `<b>${info.sites.length}</b> 個鄉鎮：${info.sites.map(escapeHtml).join(I18N.L('、', '; '))}` : '')}
         ${row('寄主', info.hosts.map(escapeHtml).join('、'))}
         ${row('外部資料庫', externalLinks(info.genus, info.species))}
         ${row('參考文獻', note.refs ? richText(note.refs) : '')}
