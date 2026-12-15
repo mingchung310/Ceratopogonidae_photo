@@ -1288,6 +1288,10 @@
       .tab-btn { padding: 0 0.45rem; font-size: 0.8rem; letter-spacing: 0.02em; }
     }
 
+    /* 翅斑檢索「(建構中)」標示（分頁與標題） */
+    .wip-tag { font-size: 0.72em; margin-left: 0.25em; opacity: 0.75; letter-spacing: 0; white-space: nowrap; }
+    h1 .wip-tag { font-size: 0.5em; vertical-align: middle; }
+
     /* 物種介紹：自己寫的介紹文字與參考文獻 */
     .sp-intro { margin: 0.2rem 0 0.9rem; }
     .sp-intro p { font-size: 0.92rem; line-height: 1.9; color: var(--text); margin-bottom: 0.5rem; }
