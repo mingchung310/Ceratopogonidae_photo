@@ -50,6 +50,12 @@
     "Cer51":  [
                   "images/Cer51/IMG_7017.png"
               ],
+    "Cer373":  [
+                   "images/Cer373/Cer373 (2).png",
+                   "images/Cer373/Cer373 (3).png",
+                   "images/Cer373/Cer373.png",
+                   "images/Cer373/Cer373-2.png"
+               ],
     "Cer123":  [
                    "images/Cer123/bod_4x.tif.png",
                    "images/Cer123/bod_4x_1.png",
@@ -195,6 +201,11 @@
                   "images/Cer31/Cer31.jpg.png",
                   "images/Cer31/IMG_7003.png"
               ],
+    "HM6":  [
+                "images/HM6/0I6A9939.png",
+                "images/HM6/0I6A9941.png",
+                "images/HM6/0I6A9947.png"
+            ],
     "Cer298":  [
                    "images/Cer298/cer298_gen_20x.png",
                    "images/Cer298/cer298_gen_20x_1.png",
@@ -510,6 +521,17 @@
                    "images/Cer149/body.png",
                    "images/Cer149/head.png"
                ],
+    "Cer46":  [
+                  "images/Cer46/0.0.Cer46 Wings.png",
+                  "images/Cer46/0.Cer46 Wings.png",
+                  "images/Cer46/Cer46 Abdomen.png",
+                  "images/Cer46/Cer46 Head and Antenna.png",
+                  "images/Cer46/Cer46 Legs 1.png",
+                  "images/Cer46/Cer46 Legs 2.png",
+                  "images/Cer46/Cer46 Lrgs 3.png",
+                  "images/Cer46/Cer46 Thorax.png",
+                  "images/Cer46/Cer46 Wings.png"
+              ],
     "Cer177":  [
                    "images/Cer177/0.cer177_win_10x_1.png",
                    "images/Cer177/cer177_man_40x.png",
@@ -543,6 +565,9 @@
                    "images/Cer302/cer302_win_10x_3.png",
                    "images/Cer302/cer302_win_10x_DF.png",
                    "images/Cer302/cer302_win_10x_DF_1.png"
+               ],
+    "Cer375":  [
+                   "images/Cer375/Cer375-2.png"
                ],
     "Cer117":  [
                    "images/Cer117/Cer117.jpg.png"
@@ -860,17 +885,11 @@
                    "images/Cer301/cer301_win_4x_1.png",
                    "images/Cer301/cer301_win_4x_DF.png"
                ],
-    "Cer46":  [
-                  "images/Cer46/0.0.Cer46 Wings.png",
-                  "images/Cer46/0.Cer46 Wings.png",
-                  "images/Cer46/Cer46 Abdomen.png",
-                  "images/Cer46/Cer46 Head and Antenna.png",
-                  "images/Cer46/Cer46 Legs 1.png",
-                  "images/Cer46/Cer46 Legs 2.png",
-                  "images/Cer46/Cer46 Lrgs 3.png",
-                  "images/Cer46/Cer46 Thorax.png",
-                  "images/Cer46/Cer46 Wings.png"
-              ],
+    "Cer374":  [
+                   "images/Cer374/Cer374 (1).png",
+                   "images/Cer374/Cer374 (2).png",
+                   "images/Cer374/Cer374.png"
+               ],
     "Cer101":  [
                    "images/Cer101/ful_4x.png",
                    "images/Cer101/ful_4x_1.png",
