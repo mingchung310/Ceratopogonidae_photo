@@ -1204,6 +1204,11 @@
     .wk-reg.link { cursor: pointer; }
     .wk-reg.link:hover ellipse, .wk-reg.link:focus-visible ellipse { fill: rgba(var(--accent-rgb),0.25); stroke: #0891b2; stroke-dasharray: none; }
     .wk-reg.link:focus { outline: none; }
+    .wk-figure { margin: 0; }
+    .wk-figure .wk-reg text { opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+    .wk-figure .wk-reg.on text, .wk-figure .wk-reg.link:hover text, .wk-figure .wk-reg.link:focus-visible text { opacity: 1; }
+    .wk-cite { font-size: 0.72rem; line-height: 1.6; color: var(--muted); margin-top: 0.45rem; overflow-wrap: anywhere; }
+    .wk-cite a { color: var(--accent-text); }
     .wk-q.wk-extra { border-style: dashed; }
     .wk-qhead { display: flex; gap: 0.8rem; margin-bottom: 0.7rem; }
     .wk-no { font-family: var(--mono); color: var(--accent); font-size: 0.9rem; padding-top: 0.1rem; }

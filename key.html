@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=eef64926">
-  <script src="lib/i18n.js?v=e7548687"></script>
+  <link rel="stylesheet" href="style.css?v=13a2119a">
+  <script src="lib/i18n.js?v=4a4945bb"></script>
 </head>
 <body>
 
@@ -42,13 +42,16 @@
   </div>
   <div class="wk-wrap">
     <section class="wk-intro">
-      <div class="wk-diagram" id="wkDiagram" aria-label="庫蠓翅膀示意圖"></div>
+      <figure class="wk-figure">
+        <div class="wk-diagram" id="wkDiagram" aria-label="庫蠓翅膀模式圖"></div>
+        <figcaption class="wk-cite" data-en="Wing diagram from: Li J-H, Gopurenko D, Cai D-C, Yang Y-M, Hu R, Thepparat A, Wardhana AH, Kim H-C, Klein TA, Kim M-S, Bellis GA (2017) &lt;i&gt;Culicoides&lt;/i&gt; Latreille biting midges (Diptera: Ceratopogonidae) of the Dongzhaigang mangrove forest, Hainan Province, China. &lt;i&gt;Zootaxa&lt;/i&gt; 4227(1): 049–060. &lt;a href=&quot;https://doi.org/10.11646/zootaxa.4227.1.2&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;https://doi.org/10.11646/zootaxa.4227.1.2&lt;/a&gt;">翅膀模式圖引自：Li J-H, Gopurenko D, Cai D-C, Yang Y-M, Hu R, Thepparat A, Wardhana AH, Kim H-C, Klein TA, Kim M-S, Bellis GA (2017) <i>Culicoides</i> Latreille biting midges (Diptera: Ceratopogonidae) of the Dongzhaigang mangrove forest, Hainan Province, China. <i>Zootaxa</i> 4227(1): 049–060. <a href="https://doi.org/10.11646/zootaxa.4227.1.2" target="_blank" rel="noopener">https://doi.org/10.11646/zootaxa.4227.1.2</a></figcaption>
+      </figure>
       <div class="wk-howto">
         <p class="sp-kicker">HOW TO USE · 使用方式</p>
         <p data-en="For each question, click what you see on the wing; only matching species stay on the right. Skip questions you can’t see clearly; click a choice again to undo it. On each example photo, the area to look at stays bright and the rest is dimmed (approximate). Click a photo to see the whole wing enlarged; click an area on the diagram above to jump to its question.">每一題點選你在翅膀上看到的樣子，右邊會只留下符合的種。看不清楚的題目直接跳過；選錯了再點一次就能取消。
-           每個選項的例圖上，亮起來的地方是這題要看的大致位置，其他部分會調暗；點照片可放大看整片翅膀；點上方位置圖的某個位置，會直接跳到那一題。</p>
+           每個選項的例圖上，亮起來的地方是這題要看的大致位置，其他部分會調暗；點照片可放大看整片翅膀；點上方模式圖的某個位置，會直接跳到那一題。</p>
         <p class="wk-src" data-en="Currently covers &lt;b id=&quot;wkTotal2&quot;&gt;&lt;/b&gt; &lt;i&gt;Culicoides&lt;/i&gt; species. Characters follow our laboratory’s character matrix (refs. Lien 1997, 1998; Wirth &amp;amp; Hubert 1989; 虞以新 2006). Example images are from specimen photos on this site; the diagram marks only approximate areas.">目前收錄 <b id="wkTotal2"></b> 種庫蠓。特徵依本實驗室特徵矩陣整理（參考 Lien 1997, 1998；Wirth &amp; Hubert 1989；虞以新 2006）。
-           例圖取自本站標本照片；位置圖只標示大致範圍。</p>
+           例圖取自本站標本照片；模式圖上的虛線框只標示大致範圍。</p>
         <button type="button" id="wkReset" class="copy-link">↺ 全部重來</button>
       </div>
     </section>
@@ -72,10 +75,10 @@
   </div>
 </footer>
 
-<script src="data.js?v=3cdb1cf9"></script>
-<script src="lastupdated.js?v=de06c365"></script>
-<script src="lib/wing-key-data.js?v=0a67b726"></script>
-<script src="lib/wing-key.js?v=3f6c1960"></script>
+<script src="data.js?v=4441095c"></script>
+<script src="lastupdated.js?v=03576f43"></script>
+<script src="lib/wing-key-data.js?v=877bd999"></script>
+<script src="lib/wing-key.js?v=b843cba9"></script>
 <script>
 'use strict';
 const $id = id => document.getElementById(id);
@@ -122,7 +125,7 @@ K.species.forEach(s => {
   SP.set(s.id, { ...s, n: rows.length, wings, dataKey });
 });
 
-// ── 翅膀位置圖：以本站嗜牛庫蠓 Cer48 的翅膀照片為底，標出各題要看的大致位置 ──
+// ── 各題要看的大致位置（Cer48 翅膀照片座標；例圖聚光用 WING_FIT 換算到各照片）──
 const REGIONS = {
   r1:   { x: 385, y: 180, rx: 48, ry: 30, t: '第1前緣淡斑' },
   r2:   { x: 460, y: 112, rx: 62, ry: 26, t: '第2徑室' },
@@ -132,10 +135,19 @@ const REGIONS = {
   m4:   { x: 450, y: 358, rx: 58, ry: 24, t: 'M4 室' },
   base: { x: 245, y: 282, rx: 92, ry: 48, t: '翅基／臀室' },
 };
-$id('wkDiagram').innerHTML = `<svg viewBox="0 0 900 481" role="img">
-  <image href="images/Cer48/0.Cer48 Wings.png" x="0" y="0" width="900" height="481"/>
-  ${Object.entries(REGIONS).map(([k, r]) => `<g class="wk-reg" data-r="${k}"><ellipse cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}"/><text x="${r.x}" y="${r.y + 6}">${r.t}</text></g>`).join('')}
-  <text class="wk-lbl" x="20" y="465">翅基</text><text class="wk-lbl" x="880" y="465" text-anchor="end">翅端 · 底圖：嗜牛庫蠓 Cer48</text>
+// 上方模式圖：Li et al. (2017) Zootaxa 4227(1) 的翅膀模式圖（962×542），各題位置另外標在這張圖上
+const DIAG_REGIONS = {
+  r1:   { x: 280, y: 196, rx: 36, ry: 26 },
+  r2:   { x: 398, y: 118, rx: 48, ry: 16 },
+  tip:  { x: 612, y: 180, rx: 78, ry: 44 },
+  m1:   { x: 575, y: 290, rx: 120, ry: 20 },
+  m2:   { x: 540, y: 358, rx: 100, ry: 22 },
+  m4:   { x: 418, y: 395, rx: 52, ry: 30 },
+  base: { x: 252, y: 345, rx: 82, ry: 40 },
+};
+$id('wkDiagram').innerHTML = `<svg viewBox="0 0 962 542" role="img">
+  <image href="image_for_web/wing-diagram-Li2017.jpg" x="0" y="0" width="962" height="542"/>
+  ${Object.entries(DIAG_REGIONS).map(([k, r]) => `<g class="wk-reg" data-r="${k}"><title>${REGIONS[k].t}</title><ellipse cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}"/><text x="${r.x}" y="${r.y + 7}">${REGIONS[k].t}</text></g>`).join('')}
 </svg>`;
 let stickyRegion = '';   // 最後點選的題目：滑鼠移開後位置圖仍標著它
 function hiRegion(r) {
