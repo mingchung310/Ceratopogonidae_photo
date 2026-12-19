@@ -1643,14 +1643,14 @@
     .dt-hint { position: absolute; left: 0.4rem; bottom: 0.4rem; font: 0.68rem var(--mono); letter-spacing: 0.1em; color: var(--accent-text); background: rgba(7,11,18,0.85); border: 1px solid rgba(var(--accent-rgb),0.3); padding: 0.35rem 0.5rem; pointer-events: none; }
     .dt-svg { overflow: visible; }
 
-    /* 綠底雷達（使用者選 A＋C） */
+    /* 綠底雷達（使用者選 A＋B） */
     .dt-disk { stroke: #3dff8a; stroke-opacity: 0.55; stroke-width: 1.5; }
     .dt-ring { fill: none; stroke: #3dff8a; stroke-opacity: 0.28; stroke-width: 1; }
     .dt-ring-o { stroke-opacity: 0.6; }
     .dt-cross { stroke: #3dff8a; stroke-opacity: 0.25; stroke-width: 1; }
-    .dt-grid { stroke: #3dff8a; stroke-opacity: 0.22; stroke-width: 1; }
     .dt-tk { stroke: #3dff8a; stroke-opacity: 0.5; stroke-width: 1; }
     .dt-tkb { stroke-opacity: 1; stroke-width: 1.8; }
+    .dt-sweep-line { stroke: #3dff8a; stroke-width: 2; opacity: 0.9; }
     .dt-sweep { transform-box: view-box; transform-origin: 50% 50%; animation: dtSpin 9s linear infinite; pointer-events: none; }
     @keyframes dtSpin { to { transform: rotate(360deg); } }
     .dt-sub { fill: none; stroke-width: 5; stroke-linecap: butt; opacity: 0.85; filter: drop-shadow(0 0 4px currentColor); }
