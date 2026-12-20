@@ -1653,8 +1653,8 @@
     .dt-sweep-line { stroke: #3dff8a; stroke-width: 2; opacity: 0.9; }
     .dt-blips { pointer-events: none; }
     .dt-blip { opacity: 0; animation: dtPhos 14s linear both; }   /* 時長 = 掃描一圈：亮到下一圈掃到才換 */
-    .dt-ph-glow { fill: #3dff8a; opacity: 0.45; filter: blur(2.5px); }
-    .dt-ph-core { fill: #c8ffd9; filter: drop-shadow(0 0 4px #3dff8a); }
+    .dt-ph-glow { fill: #ffffff; opacity: 0.7; filter: blur(3px); }
+    .dt-ph-core { fill: #ffffff; filter: drop-shadow(0 0 6px #ffffff) drop-shadow(0 0 3px #ffffff); }
     @keyframes dtPhos { 0% { opacity: 0; } 1% { opacity: 1; } 4% { opacity: 0.7; } 6% { opacity: 1; } 100% { opacity: 1; } }
 
     .dt-sweep { transform-box: view-box; transform-origin: 50% 50%; animation: dtSpin 14s linear infinite; pointer-events: none; }
@@ -1663,9 +1663,9 @@
     .dt-br path { stroke: #3d7d93; stroke-width: 1.5; filter: drop-shadow(0 0 2px rgba(var(--accent-rgb),0.45)); }
     .dt-br path[stroke] { stroke-width: 2; filter: drop-shadow(0 0 3px rgba(var(--accent-rgb),0.5)); }
     /* 使用者要求：樹枝與物種點調暗，讓雷達光點更顯眼 */
-    .dt-br path { stroke-opacity: 0.55; filter: drop-shadow(0 0 1px rgba(var(--accent-rgb),0.3)); }
+    .dt-br path { stroke-opacity: 0.35; filter: none; }
     .dt-br path.dt-q, .dt-br path.dt-hl { stroke-opacity: 1; }
-    .dt-tip { opacity: 0.5; }
+    .dt-tip { opacity: 0.3; }
     .dt-hud text { font: 500 13px var(--mono); fill: var(--accent-text); letter-spacing: 0.25em; }
     .dt-hud .dt-hud2 { font-size: 10px; fill: var(--muted); letter-spacing: 0.15em; }
     .dt-scale { opacity: 0.8; }
