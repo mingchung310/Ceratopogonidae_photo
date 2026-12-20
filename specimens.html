@@ -339,8 +339,12 @@ function fillSelect(el, values, placeholder, keep) {
   el.value = keep || '';
 }
 
+// DNA 親緣樹連過來的「同一群序列的標本」：specimens.html#ids=Cer1,Cer2&n=名稱
+let PICK = null;   // { ids: Set, label, hash }
+
 function currentFilters() {
   return {
+    ids: PICK,
     q:   searchInput.value.trim().toLowerCase(),
     cat: categoryFilter.value,
     sub: subgenusFilter.value,
@@ -365,6 +369,7 @@ function rowMatches(d, f, ignore) {
   if (ignore !== 'site' && f.site && d._site !== f.site) return false;
   if (ignore !== 'seq' && f.seq && d._seq !== f.seq) return false;
   if (ignore !== 'geo' && f.geo && geoKey(d) !== f.geo) return false;
+  if (ignore !== 'ids' && f.ids && !f.ids.ids.has(d.id)) return false;
   return true;
 }
 
@@ -435,13 +440,20 @@ function renderGrid() {
   const f = currentFilters();
   const filtered = sortRows(DATA.filter(d => rowMatches(d, f, null)));
 
-  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc || f.site || f.seq || f.geo));
+  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc || f.site || f.seq || f.geo || f.ids));
   resultsInfo.innerHTML = `共<b>${filtered.length}</b>筆`;
   if (f.geo) {
     const chip = document.createElement('button');
     chip.type = 'button'; chip.className = 'map-chip'; chip.title = '取消地圖上的選取';
     chip.textContent = `📍 ${MAP.sites.get(f.geo)?.name || '地圖選取'}  ✕`;
     chip.addEventListener('click', () => pickSite(''));
+    resultsInfo.appendChild(chip);
+  }
+  if (f.ids) {
+    const chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'map-chip'; chip.title = I18N.L('取消 DNA 序列群的選取', 'Clear DNA group selection');
+    chip.textContent = `🧬 ${f.ids.label}  ✕`;
+    chip.addEventListener('click', () => { PICK = null; renderGrid(); syncSpeciesHash(); });
     resultsInfo.appendChild(chip);
   }
   renderMap(f);
@@ -577,6 +589,18 @@ function openFromHash() {
   if (id.startsWith('sp=')) {                       // 物種連結：specimens.html#sp=Culicoides arakawae
     const key = id.slice(3);
     if (DATA.some(d => spKey(d) === key)) openSpecies(key);
+    return;
+  }
+  if (id.startsWith('ids=')) {                      // DNA 親緣樹連結：同一群序列的所有標本
+    const [lst, label] = id.slice(4).split('&n=');
+    const ids = new Set(lst.split(',').map(x => x.trim()).filter(Boolean));
+    if (!DATA.some(d => ids.has(d.id))) return;
+    PICK = { ids, label: label || I18N.L('DNA 序列群', 'DNA group'), hash: id };
+    searchInput.value = '';
+    FILTERS.forEach(el => { el.value = ''; });
+    MAP.pick = '';
+    if (SPECIES_VIEW) setSpeciesView(false);
+    renderGrid();
     return;
   }
   const f = currentFilters();
@@ -849,6 +873,7 @@ FILTERS.forEach(el => el.addEventListener('change', () => {
 }));
 
 clearBtn.addEventListener('click', () => {
+  PICK = null;
   searchInput.value = '';
   FILTERS.forEach(el => { el.value = ''; });
   MAP.pick = '';
@@ -1271,6 +1296,7 @@ function openSpecies(key) {
 }
 function syncSpeciesHash() {
   if (viewer.classList.contains('open')) return;
+  if (PICK) { setHash(PICK.hash); return; }
   setHash(speciesFilter.value ? 'sp=' + speciesFilter.value : '');
 }
 speciesToggle.addEventListener('click', () => setSpeciesView(!SPECIES_VIEW));
