@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css?v=ec929f11">
   <link rel="stylesheet" href="style.css?v=4605ce69">
-  <script src="lib/i18n.js?v=e7548687"></script>
+  <script src="lib/i18n.js?v=b5236358"></script>
 </head>
 <body>
 
@@ -79,6 +79,11 @@
       <span class="filter-label">採集地（地點）</span>
       <div class="filter-wrap">
         <select id="siteFilter" class="filter-select"><option value="">全部地點</option></select>
+      </div>
+
+      <span class="filter-label">COI 序列</span>
+      <div class="filter-wrap">
+        <select id="seqFilter" class="filter-select"><option value="">有無序列皆可</option></select>
       </div>
 
       <button id="clearBtn" title="清除篩選">✕ 清除篩選</button>
@@ -185,15 +190,15 @@
   </div>
 </footer>
 
-<script src="data.js?v=078b03ef"></script>
-<script src="lastupdated.js?v=4c3deb2b"></script>
-<script src="lib/leaflet/leaflet.js?v=f56df2cc"></script>
-<script src="lib/taiwan-lines.js?v=472e050b"></script>
-<script src="lib/taiwan-towns.js?v=24984af4"></script>
-<script src="lib/place-en.js?v=530e47c6"></script>
-<script src="lib/wing-key-data.js?v=0a67b726"></script>
-<script src="lib/species-notes.js?v=af0ccbfa"></script>
-<script src="lib/wing-key.js?v=3f6c1960"></script>
+<script src="data.js?v=cee3f617"></script>
+<script src="lastupdated.js?v=ce32f1e0"></script>
+<script src="lib/leaflet/leaflet.js?v=5a640ff8"></script>
+<script src="lib/taiwan-lines.js?v=65f34d2e"></script>
+<script src="lib/taiwan-towns.js?v=fd673b7a"></script>
+<script src="lib/place-en.js?v=5f8de29d"></script>
+<script src="lib/wing-key-data.js?v=877bd999"></script>
+<script src="lib/species-notes.js?v=2c45aeb9"></script>
+<script src="lib/wing-key.js?v=b843cba9"></script>
 <script>
 'use strict';
 
@@ -258,6 +263,8 @@ function transformRow(r) {
     _group:   /^(NA|N\/A|-)$/i.test((r['Wing_type'] || '').trim()) ? '' : (r['Wing_type'] || '').trim(),
     _lat:     parseFloat(lat),
     _lon:     parseFloat(lon),
+    // 有 COI 序列：和 DNA 比對頁相同標準（DNA_Coi 欄去掉非鹼基字元後 ≥100 bp）
+    _seq:     ((r['DNA_Coi'] || '').toUpperCase().replace(/U/g, 'T').replace(/[^ACGTNRYSWKMBDHV]/g, '').length >= 100) ? 'yes' : 'no',
   };
 
   const fields = {
@@ -282,6 +289,7 @@ const speciesFilter   = document.getElementById('speciesFilter');
 const genderFilter    = document.getElementById('genderFilter');
 const localityFilter  = document.getElementById('localityFilter');
 const siteFilter      = document.getElementById('siteFilter');
+const seqFilter       = document.getElementById('seqFilter');
 const sortSelect      = document.getElementById('sortSelect');
 const clearBtn        = document.getElementById('clearBtn');
 const resultsInfo     = document.getElementById('resultsInfo');
@@ -340,6 +348,7 @@ function currentFilters() {
     gen: genderFilter.value,
     loc: localityFilter.value,
     site: siteFilter.value,
+    seq: seqFilter.value,
     geo: MAP.pick,
   };
 }
@@ -354,6 +363,7 @@ function rowMatches(d, f, ignore) {
   if (ignore !== 'gen' && f.gen && d._sex !== f.gen) return false;
   if (ignore !== 'loc' && f.loc && d._loc !== f.loc) return false;
   if (ignore !== 'site' && f.site && d._site !== f.site) return false;
+  if (ignore !== 'seq' && f.seq && d._seq !== f.seq) return false;
   if (ignore !== 'geo' && f.geo && geoKey(d) !== f.geo) return false;
   return true;
 }
@@ -382,6 +392,17 @@ function refreshFilterOptions() {
   DATA.forEach(d => { if (d._site && rowMatches(d, f, 'site')) siteN.set(d._site, (siteN.get(d._site) || 0) + 1); });
   if (f.site && !siteN.has(f.site)) siteN.set(f.site, 0);
   fillSites(siteN, f.site, !!f.loc);
+  // COI 序列：有／沒有，選項後面附上隻數
+  const seqN = { yes: 0, no: 0 };
+  DATA.forEach(d => { if (rowMatches(d, f, 'seq')) seqN[d._seq]++; });
+  seqFilter.innerHTML = `<option value="">${I18N.L('有無序列皆可', 'With or without')}</option>`;
+  [['yes', I18N.L('有序列', 'With sequence')], ['no', I18N.L('沒有序列', 'Without sequence')]].forEach(([v, label]) => {
+    if (!seqN[v] && f.seq !== v) return;
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = `${label}（${seqN[v]}）`;
+    seqFilter.appendChild(opt);
+  });
+  seqFilter.value = f.seq || '';
 }
 
 function initCategories() {
@@ -414,7 +435,7 @@ function renderGrid() {
   const f = currentFilters();
   const filtered = sortRows(DATA.filter(d => rowMatches(d, f, null)));
 
-  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc || f.site || f.geo));
+  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc || f.site || f.seq || f.geo));
   resultsInfo.innerHTML = `共<b>${filtered.length}</b>筆`;
   if (f.geo) {
     const chip = document.createElement('button');
@@ -810,7 +831,7 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 
-const FILTERS = [categoryFilter, subgenusFilter, speciesFilter, genderFilter, localityFilter, siteFilter];
+const FILTERS = [categoryFilter, subgenusFilter, speciesFilter, genderFilter, localityFilter, siteFilter, seqFilter];
 sortSelect.addEventListener('change', renderGrid);
 searchInput.addEventListener('input', renderGrid);
 FILTERS.forEach(el => el.addEventListener('change', () => {
