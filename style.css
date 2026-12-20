@@ -1662,6 +1662,10 @@
     .dt-sub { fill: none; stroke-width: 5; stroke-linecap: butt; opacity: 0.85; filter: drop-shadow(0 0 4px currentColor); }
     .dt-br path { stroke: #3d7d93; stroke-width: 1.5; filter: drop-shadow(0 0 2px rgba(var(--accent-rgb),0.45)); }
     .dt-br path[stroke] { stroke-width: 2; filter: drop-shadow(0 0 3px rgba(var(--accent-rgb),0.5)); }
+    /* 使用者要求：樹枝與物種點調暗，讓雷達光點更顯眼 */
+    .dt-br path { stroke-opacity: 0.55; filter: drop-shadow(0 0 1px rgba(var(--accent-rgb),0.3)); }
+    .dt-br path.dt-q, .dt-br path.dt-hl { stroke-opacity: 1; }
+    .dt-tip { opacity: 0.5; }
     .dt-hud text { font: 500 13px var(--mono); fill: var(--accent-text); letter-spacing: 0.25em; }
     .dt-hud .dt-hud2 { font-size: 10px; fill: var(--muted); letter-spacing: 0.15em; }
     .dt-scale { opacity: 0.8; }
