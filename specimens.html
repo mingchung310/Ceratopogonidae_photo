@@ -264,7 +264,9 @@ function transformRow(r) {
     _lat:     parseFloat(lat),
     _lon:     parseFloat(lon),
     // 有 COI 序列：和 DNA 比對頁相同標準（DNA_Coi 欄去掉非鹼基字元後 ≥100 bp）
-    _seq:     ((r['DNA_Coi'] || '').toUpperCase().replace(/U/g, 'T').replace(/[^ACGTNRYSWKMBDHV]/g, '').length >= 100) ? 'yes' : 'no',
+    // COI 序列：有／序列品質差（COi品質 待確認、汙染、Low，和 DNA 比對頁不採用的相同）／沒有
+    _seq:     ((r['DNA_Coi'] || '').toUpperCase().replace(/U/g, 'T').replace(/[^ACGTNRYSWKMBDHV]/g, '').length < 100) ? 'no'
+              : /待確認|[汙污]染|\blow\b/i.test(r['COi品質'] || '') ? 'poor' : 'yes',
   };
 
   const fields = {
@@ -397,11 +399,11 @@ function refreshFilterOptions() {
   DATA.forEach(d => { if (d._site && rowMatches(d, f, 'site')) siteN.set(d._site, (siteN.get(d._site) || 0) + 1); });
   if (f.site && !siteN.has(f.site)) siteN.set(f.site, 0);
   fillSites(siteN, f.site, !!f.loc);
-  // COI 序列：有／沒有，選項後面附上隻數
-  const seqN = { yes: 0, no: 0 };
+  // COI 序列：有／品質差／沒有，選項後面附上隻數
+  const seqN = { yes: 0, poor: 0, no: 0 };
   DATA.forEach(d => { if (rowMatches(d, f, 'seq')) seqN[d._seq]++; });
   seqFilter.innerHTML = `<option value="">${I18N.L('有無序列皆可', 'With or without')}</option>`;
-  [['yes', I18N.L('有序列', 'With sequence')], ['no', I18N.L('沒有序列', 'Without sequence')]].forEach(([v, label]) => {
+  [['yes', I18N.L('有序列', 'With sequence')], ['poor', I18N.L('序列品質差', 'Poor-quality sequence')], ['no', I18N.L('沒有序列', 'Without sequence')]].forEach(([v, label]) => {
     if (!seqN[v] && f.seq !== v) return;
     const opt = document.createElement('option');
     opt.value = v; opt.textContent = `${label}（${seqN[v]}）`;
