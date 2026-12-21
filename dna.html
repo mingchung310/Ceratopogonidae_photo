@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="style.css?v=4605ce69">
-  <script src="lib/i18n.js?v=b5236358"></script>
+  <script src="lib/i18n.js?v=76a8a8a3"></script>
 </head>
 <body>
 
@@ -46,7 +46,7 @@
           <div class="spec-stat"><b id="dtOtu2">–</b><span>OTU</span></div>
         </div>
         <p class="sp-kicker">PHYLOGENY · 本站序列親緣樹</p>
-        <p data-en="This site has &lt;b id=&quot;dtSeq&quot;&gt;&lt;/b&gt; COI sequences, grouped at &lt;b id=&quot;dtCut&quot;&gt;&lt;/b&gt; divergence into &lt;b id=&quot;dtOtu&quot;&gt;&lt;/b&gt; OTUs (molecular operational taxonomic units). The tree is built by neighbour-joining (NJ) with &lt;i&gt;Forcipomyia&lt;/i&gt; as the outgroup. Each OTU shows its Chinese name, scientific name and number of specimens (no OTU numbers; groups sharing a name are told apart by one representative specimen number). An OTU with two or more names means those specimens have nearly identical sequences.">本站 <b id="dtSeq"></b> 條 COI 序列，依 <b id="dtCut"></b> 差異分成 <b id="dtOtu"></b> 個 OTU（分子操作分類單元），以鄰接法（NJ）建樹，鋏蠓屬為外群。每個 OTU 標出中文名、學名與標本數（不另外編號；同名的幾群加註一隻代表標本號區分）；同一個 OTU 出現兩個以上名稱，表示這些標本的序列幾乎相同。</p>
+        <p data-en="This site has &lt;b id=&quot;dtSeq&quot;&gt;&lt;/b&gt; COI sequences, grouped at &lt;b id=&quot;dtCut&quot;&gt;&lt;/b&gt; divergence into &lt;b id=&quot;dtOtu&quot;&gt;&lt;/b&gt; OTUs (molecular operational taxonomic units). The tree is built by neighbour-joining (NJ) with &lt;i&gt;Forcipomyia&lt;/i&gt; as the outgroup. Each OTU shows its Chinese name, scientific name and number of specimens (no OTU numbers; groups sharing a name are told apart by one representative specimen number). An OTU with two or more names means those specimens have nearly identical sequences. OTUs with no identified specimen (no scientific name) are marked “tentative” (暫定).">本站 <b id="dtSeq"></b> 條 COI 序列，依 <b id="dtCut"></b> 差異分成 <b id="dtOtu"></b> 個 OTU（分子操作分類單元），以鄰接法（NJ）建樹，鋏蠓屬為外群。每個 OTU 標出中文名、學名與標本數（不另外編號；同名的幾群加註一隻代表標本號區分）；同一個 OTU 出現兩個以上名稱，表示這些標本的序列幾乎相同。有學名的 OTU 表示已鑑定，列學名與中文名；整群都沒有學名的，中文名標「暫定」。</p>
         <p class="dt-tip" data-en="After matching, your sequence is placed at the best-fitting spot on the tree (white dot). Hover over an OTU to see its specimens; click it to open that species. Very long branches are cut with //. &lt;a href=&quot;#dnSeq&quot;&gt;↓ Start matching&lt;/a&gt;">比對後，你的序列會插到樹上最合適的位置（白色亮點）。滑過 OTU 可看包含哪些標本，點一下看那個種。特別長的枝以 // 截斷。<a href="#dnSeq">↓ 開始比對</a></p>
         <div class="dt-legend" id="dtLegend"></div>
         <p class="dt-meta" id="dtMeta"></p>
@@ -89,8 +89,8 @@
 <script src="data.js?v=cee3f617"></script>
 <script src="lastupdated.js?v=ce32f1e0"></script>
 <script src="lib/dna-match.js?v=6d0b1034"></script>
-<script src="lib/dna-tree.js?v=468ea169"></script>
-<script src="lib/dna-tree-view.js?v=a8cc2830"></script>
+<script src="lib/dna-tree.js?v=0865d12f"></script>
+<script src="lib/dna-tree-view.js?v=d1216fc8"></script>
 <script>
 'use strict';
 const $id = id => document.getElementById(id);
@@ -140,7 +140,16 @@ function buildRefs(csvText) {
   $id('dnRefs').textContent = REFS.length;
   $id('dnNames').textContent = names.size;
 }
-const nameOf = r => r.zh || r.sci || r.id;
+// 名稱以 OTU 判斷（中文名多為暫定）：在樹上的標本用所屬 OTU 的名稱（已鑑定：中文名＋學名；未鑑定：中文名（暫定））；
+// 樹建好後才新增的序列，有學名就列中文名＋學名，沒有就標暫定
+const TREE = window.DNA_TREE, TV = window.DNA_TREE_VIEW;
+const OTU_OF = new Map();
+if (TREE) TREE.otus.forEach((o, k) => o.members.forEach(id => OTU_OF.set(id, k)));
+const nameOf = (r, noRep) => OTU_OF.has(r.id) ? TV.fullName(TREE, OTU_OF.get(r.id), noRep)
+  : r.spKey ? `${r.zh} ${r.spKey}`.trim() : `${r.zh || r.id}（暫定）`;
+const groupHref = r => OTU_OF.has(r.id)
+  ? 'specimens.html#ids=' + encodeURIComponent(TREE.otus[OTU_OF.get(r.id)].members.join(',') + '&n=' + TV.nameOf(TREE, OTU_OF.get(r.id)) + `（${TREE.otus[OTU_OF.get(r.id)].members.length}）`)
+  : r.spKey ? 'specimens.html#sp=' + encodeURIComponent(r.spKey) : 'specimens.html#' + encodeURIComponent(r.id);
 
 const ED = window.EMBEDDED_DATA || {};
 MANIFEST = ED.manifest || {};
@@ -185,10 +194,7 @@ function initZoom() {
 }
 
 // ── 親緣樹 ──
-const TREE = window.DNA_TREE, TV = window.DNA_TREE_VIEW;
-const OTU_OF = new Map();
 if (TREE) {
-  TREE.otus.forEach((o, k) => o.members.forEach(id => OTU_OF.set(id, k)));
   TV.render($id('dnTree'), TREE, null, { anim: true });
   initZoom();
   $id('dtSeq').textContent = TREE.nSeq;
@@ -372,8 +378,8 @@ function render(res, seq, out = $id('dnOut'), opts = {}) {
     verdict = L(`<h2>相似度 ≥ 98% 的有 ${ties.length} 個名稱</h2><p>${ties.map(g => `<b>${esc(g.name)}</b>（${pct(g.best.id)}）`).join('、')}。這幾個在 COI 上很接近，需要配合形態特徵判斷。</p>`,
       `<h2>${ties.length} names at ≥ 98% identity</h2><p>${ties.map(g => `<b>${esc(g.name)}</b> (${pct(g.best.id)})`).join(', ')}. These are very close in COI; use morphological characters to decide.</p>`);
   else if (top.best.id >= 0.98)
-    verdict = L(`<h2>很可能是 <b>${esc(top.name)}</b></h2><p>和本站 ${esc(top.best.ref.id)} 的序列相似度 ${pct(top.best.id)}${top.best.ref.sci ? `（<i>${esc(top.best.ref.sci)}</i>）` : ''}。下一個名稱是 ${G[1] ? `${esc(G[1].name)}（${pct(G[1].best.id)}）` : '無'}。</p>`,
-      `<h2>Likely <b>${esc(top.name)}</b></h2><p>${pct(top.best.id)} identical to specimen ${esc(top.best.ref.id)} on this site${top.best.ref.sci ? ` (<i>${esc(top.best.ref.sci)}</i>)` : ''}. Next name: ${G[1] ? `${esc(G[1].name)} (${pct(G[1].best.id)})` : 'none'}.</p>`);
+    verdict = L(`<h2>很可能是 <b>${esc(top.name)}</b></h2><p>和本站 ${esc(top.best.ref.id)} 的序列相似度 ${pct(top.best.id)}。下一個名稱是 ${G[1] ? `${esc(G[1].name)}（${pct(G[1].best.id)}）` : '無'}。</p>`,
+      `<h2>Likely <b>${esc(top.name)}</b></h2><p>${pct(top.best.id)} identical to specimen ${esc(top.best.ref.id)} on this site. Next name: ${G[1] ? `${esc(G[1].name)} (${pct(G[1].best.id)})` : 'none'}.</p>`);
   else if (top.best.id >= 0.95)
     verdict = L(`<h2>最接近 <b>${esc(top.name)}</b>，但不確定</h2><p>最高相似度 ${pct(top.best.id)}，在 95–98% 之間：可能是近緣種，或同種但差異較大的族群。建議再到 BOLD 或 GenBank 比對。</p>`,
       `<h2>Closest to <b>${esc(top.name)}</b>, but uncertain</h2><p>Highest identity ${pct(top.best.id)}, between 95 and 98%: possibly a related species, or the same species from a divergent population. Consider checking BOLD or GenBank.</p>`);
@@ -397,13 +403,13 @@ function render(res, seq, out = $id('dnOut'), opts = {}) {
       <aside>
         <p class="filter-title">依名稱 <b>${G.length}</b></p>
         <div class="dn-groups">${G.map(g => `
-          <a class="dn-g" href="${g.best.ref.spKey ? 'specimens.html#sp=' + encodeURIComponent(g.best.ref.spKey) : 'specimens.html#' + encodeURIComponent(g.best.ref.id)}">
+          <a class="dn-g" href="${groupHref(g.best.ref)}">
             <span class="dn-gname">${esc(g.name)}</span>
             <span class="dn-meter"><i class="dn-${band(g.best.id)}" style="width:${Math.max(0, (g.best.id - 0.75) / 0.25 * 100).toFixed(1)}%"></i></span>
             <b class="dn-${band(g.best.id)}">${pct(g.best.id)}</b>
           </a>`).join('')}
         </div>
-        <p class="dn-note">長條從 75% 起算。點名稱可看該種的所有標本。</p>
+        <p class="dn-note">長條從 75% 起算。名稱依親緣樹的 OTU 分群；點名稱可看這一群的所有標本。</p>
       </aside>
     </div>`;
   const box = $id('dnHits');
@@ -422,7 +428,7 @@ function hitRow(h, i, q) {
     <span class="dn-rank">${String(i + 1).padStart(2, '0')}</span>
     <a class="dn-thumb" href="specimens.html#${encodeURIComponent(r.id)}">${img ? '<img alt="" loading="lazy">' : '🦟'}</a>
     <div class="dn-info">
-      <a href="specimens.html#${encodeURIComponent(r.id)}"><b>${esc(nameOf(r))}</b> <span class="dn-id">${esc(r.id)}</span></a>
+      <a href="specimens.html#${encodeURIComponent(r.id)}"><b>${esc(nameOf(r, true))}</b> <span class="dn-id">${esc(r.id)}</span></a>
       <i>${esc(r.sci)}</i>
       <small>${L(`重疊 ${h.overlap} bp · 不同 ${h.diff} 個`, `overlap ${h.overlap} bp · ${h.diff} differences`)}${h.gaps ? L(` · 缺口 ${h.gaps}`, ` · ${h.gaps} gaps`) : ''}${r.qual && !/^NA$/i.test(r.qual) ? ` · <em>${L('序列品質：', 'Sequence quality: ')}${esc(r.qual)}</em>` : ''}</small>
     </div>
