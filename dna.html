@@ -88,8 +88,8 @@
 
 <script src="data.js?v=cee3f617"></script>
 <script src="lastupdated.js?v=ce32f1e0"></script>
-<script src="lib/dna-match.js?v=6d0b1034"></script>
-<script src="lib/dna-tree.js?v=0865d12f"></script>
+<script src="lib/dna-match.js?v=0a167685"></script>
+<script src="lib/dna-tree.js?v=d5696e87"></script>
 <script src="lib/dna-tree-view.js?v=d1216fc8"></script>
 <script>
 'use strict';
@@ -135,7 +135,7 @@ function buildRefs(csvText) {
       site: (r['Locality'] || '').trim(),
       seq: D.cleanRef(r['DNA_Coi']),
     };
-  }).filter(r => r.seq.length >= 100);
+  }).filter(r => r.seq.length >= 100 && !D.held(r.id, r.qual));
   const names = new Set(REFS.map(nameOf));
   $id('dnRefs').textContent = REFS.length;
   $id('dnNames').textContent = names.size;
