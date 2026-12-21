@@ -36,7 +36,8 @@ const refs = parseCSV(csv.replace(/^﻿/, '')).map(r => ({
   sub: isNA((r['Subgenus'] || '').trim()) ? '' : (r['Subgenus'] || '').trim().replace(/\?$/, ''),
   species: (r['Species'] || '').trim(),
   seq: D.cleanRef(r['DNA_Coi']),
-})).filter(r => r.seq.length >= 100);
+  qual: (r['COi品質'] || '').trim(),
+})).filter(r => r.seq.length >= 100 && !D.held(r.id, r.qual));
 const n = refs.length;
 console.log(`${n} 條序列，兩兩比對中…`);
 
