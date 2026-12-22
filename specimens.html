@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css?v=ec929f11">
-  <link rel="stylesheet" href="style.css?v=5a381596">
-  <script src="lib/i18n.js?v=ff8a2732"></script>
+  <link rel="stylesheet" href="style.css?v=4605ce69">
+  <script src="lib/i18n.js?v=76a8a8a3"></script>
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <a class="tab-btn" href="index.html">認識庫蠓</a>
       <a class="tab-btn" href="checklist.html">種類紀錄</a>
       <a class="tab-btn active" href="specimens.html">標本影像</a>
-      <a class="tab-btn" href="key.html">翅斑檢索</a>
+      <a class="tab-btn" href="key.html">翅斑檢索<span class="wip-tag">(建構中)</span></a>
       <a class="tab-btn" href="dna.html">DNA 比對</a>
     </nav>
   </div>
@@ -79,6 +79,11 @@
       <span class="filter-label">採集地（地點）</span>
       <div class="filter-wrap">
         <select id="siteFilter" class="filter-select"><option value="">全部地點</option></select>
+      </div>
+
+      <span class="filter-label">COI 序列</span>
+      <div class="filter-wrap">
+        <select id="seqFilter" class="filter-select"><option value="">有無序列皆可</option></select>
       </div>
 
       <button id="clearBtn" title="清除篩選">✕ 清除篩選</button>
@@ -185,11 +190,12 @@
   </div>
 </footer>
 
-<script src="data.js?v=89a2a8e1"></script>
-<script src="lastupdated.js?v=ac13659e"></script>
+<script src="data.js?v=cee3f617"></script>
+<script src="lastupdated.js?v=ce32f1e0"></script>
 <script src="lib/leaflet/leaflet.js?v=5a640ff8"></script>
 <script src="lib/taiwan-lines.js?v=65f34d2e"></script>
 <script src="lib/taiwan-towns.js?v=fd673b7a"></script>
+<script src="lib/place-en.js?v=5f8de29d"></script>
 <script src="lib/wing-key-data.js?v=877bd999"></script>
 <script src="lib/species-notes.js?v=2c45aeb9"></script>
 <script src="lib/wing-key.js?v=b843cba9"></script>
@@ -257,6 +263,10 @@ function transformRow(r) {
     _group:   /^(NA|N\/A|-)$/i.test((r['Wing_type'] || '').trim()) ? '' : (r['Wing_type'] || '').trim(),
     _lat:     parseFloat(lat),
     _lon:     parseFloat(lon),
+    // 有 COI 序列：和 DNA 比對頁相同標準（DNA_Coi 欄去掉非鹼基字元後 ≥100 bp）
+    // COI 序列：有／序列品質差（COi品質 待確認、汙染、Low，和 DNA 比對頁不採用的相同）／沒有
+    _seq:     ((r['DNA_Coi'] || '').toUpperCase().replace(/U/g, 'T').replace(/[^ACGTNRYSWKMBDHV]/g, '').length < 100) ? 'no'
+              : /待確認|[汙污]染|\blow\b/i.test(r['COi品質'] || '') ? 'poor' : 'yes',
   };
 
   const fields = {
@@ -281,6 +291,7 @@ const speciesFilter   = document.getElementById('speciesFilter');
 const genderFilter    = document.getElementById('genderFilter');
 const localityFilter  = document.getElementById('localityFilter');
 const siteFilter      = document.getElementById('siteFilter');
+const seqFilter       = document.getElementById('seqFilter');
 const sortSelect      = document.getElementById('sortSelect');
 const clearBtn        = document.getElementById('clearBtn');
 const resultsInfo     = document.getElementById('resultsInfo');
@@ -330,8 +341,12 @@ function fillSelect(el, values, placeholder, keep) {
   el.value = keep || '';
 }
 
+// DNA 親緣樹連過來的「同一群序列的標本」：specimens.html#ids=Cer1,Cer2&n=名稱
+let PICK = null;   // { ids: Set, label, hash }
+
 function currentFilters() {
   return {
+    ids: PICK,
     q:   searchInput.value.trim().toLowerCase(),
     cat: categoryFilter.value,
     sub: subgenusFilter.value,
@@ -339,13 +354,14 @@ function currentFilters() {
     gen: genderFilter.value,
     loc: localityFilter.value,
     site: siteFilter.value,
+    seq: seqFilter.value,
     geo: MAP.pick,
   };
 }
 
 // 判斷某筆是否符合篩選；ignore 指定要略過的某個條件（用於計算該下拉的可選項）
 function rowMatches(d, f, ignore) {
-  if (ignore !== 'q'   && f.q   && ![d.name, d.sciName, d['採集地'], d['寄主'], LOC.groups.get(d._loc)?.label]
+  if (ignore !== 'q'   && f.q   && ![d.name, d.sciName, d['採集地'], d['寄主'], LOC.groups.get(d._loc)?.label, I18N.en && LOC.groups.get(d._loc) ? locLabel(LOC.groups.get(d._loc)) : '']
         .some(v => (v || '').toLowerCase().includes(f.q))) return false;
   if (ignore !== 'cat' && f.cat && d.category !== f.cat) return false;
   if (ignore !== 'sub' && f.sub && `${d.category}|${d.subgenus}` !== f.sub) return false;
@@ -353,7 +369,9 @@ function rowMatches(d, f, ignore) {
   if (ignore !== 'gen' && f.gen && d._sex !== f.gen) return false;
   if (ignore !== 'loc' && f.loc && d._loc !== f.loc) return false;
   if (ignore !== 'site' && f.site && d._site !== f.site) return false;
+  if (ignore !== 'seq' && f.seq && d._seq !== f.seq) return false;
   if (ignore !== 'geo' && f.geo && geoKey(d) !== f.geo) return false;
+  if (ignore !== 'ids' && f.ids && !f.ids.ids.has(d.id)) return false;
   return true;
 }
 
@@ -381,6 +399,17 @@ function refreshFilterOptions() {
   DATA.forEach(d => { if (d._site && rowMatches(d, f, 'site')) siteN.set(d._site, (siteN.get(d._site) || 0) + 1); });
   if (f.site && !siteN.has(f.site)) siteN.set(f.site, 0);
   fillSites(siteN, f.site, !!f.loc);
+  // COI 序列：有／品質差／沒有，選項後面附上隻數
+  const seqN = { yes: 0, poor: 0, no: 0 };
+  DATA.forEach(d => { if (rowMatches(d, f, 'seq')) seqN[d._seq]++; });
+  seqFilter.innerHTML = `<option value="">${I18N.L('有無序列皆可', 'With or without')}</option>`;
+  [['yes', I18N.L('有序列', 'With sequence')], ['poor', I18N.L('序列品質差', 'Poor-quality sequence')], ['no', I18N.L('沒有序列', 'Without sequence')]].forEach(([v, label]) => {
+    if (!seqN[v] && f.seq !== v) return;
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = `${label}（${seqN[v]}）`;
+    seqFilter.appendChild(opt);
+  });
+  seqFilter.value = f.seq || '';
 }
 
 function initCategories() {
@@ -413,13 +442,20 @@ function renderGrid() {
   const f = currentFilters();
   const filtered = sortRows(DATA.filter(d => rowMatches(d, f, null)));
 
-  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc || f.site || f.geo));
+  clearBtn.classList.toggle('visible', !!(f.q || f.cat || f.sub || f.sp || f.gen || f.loc || f.site || f.seq || f.geo || f.ids));
   resultsInfo.innerHTML = `共<b>${filtered.length}</b>筆`;
   if (f.geo) {
     const chip = document.createElement('button');
     chip.type = 'button'; chip.className = 'map-chip'; chip.title = '取消地圖上的選取';
     chip.textContent = `📍 ${MAP.sites.get(f.geo)?.name || '地圖選取'}  ✕`;
     chip.addEventListener('click', () => pickSite(''));
+    resultsInfo.appendChild(chip);
+  }
+  if (f.ids) {
+    const chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'map-chip'; chip.title = I18N.L('取消 DNA 序列群的選取', 'Clear DNA group selection');
+    chip.textContent = `🧬 ${f.ids.label}  ✕`;
+    chip.addEventListener('click', () => { PICK = null; renderGrid(); syncSpeciesHash(); });
     resultsInfo.appendChild(chip);
   }
   renderMap(f);
@@ -555,6 +591,18 @@ function openFromHash() {
   if (id.startsWith('sp=')) {                       // 物種連結：specimens.html#sp=Culicoides arakawae
     const key = id.slice(3);
     if (DATA.some(d => spKey(d) === key)) openSpecies(key);
+    return;
+  }
+  if (id.startsWith('ids=')) {                      // DNA 親緣樹連結：同一群序列的所有標本
+    const [lst, label] = id.slice(4).split('&n=');
+    const ids = new Set(lst.split(',').map(x => x.trim()).filter(Boolean));
+    if (!DATA.some(d => ids.has(d.id))) return;
+    PICK = { ids, label: label || I18N.L('DNA 序列群', 'DNA group'), hash: id };
+    searchInput.value = '';
+    FILTERS.forEach(el => { el.value = ''; });
+    MAP.pick = '';
+    if (SPECIES_VIEW) setSpeciesView(false);
+    renderGrid();
     return;
   }
   const f = currentFilters();
@@ -809,7 +857,7 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 
-const FILTERS = [categoryFilter, subgenusFilter, speciesFilter, genderFilter, localityFilter, siteFilter];
+const FILTERS = [categoryFilter, subgenusFilter, speciesFilter, genderFilter, localityFilter, siteFilter, seqFilter];
 sortSelect.addEventListener('change', renderGrid);
 searchInput.addEventListener('input', renderGrid);
 FILTERS.forEach(el => el.addEventListener('change', () => {
@@ -827,6 +875,7 @@ FILTERS.forEach(el => el.addEventListener('change', () => {
 }));
 
 clearBtn.addEventListener('click', () => {
+  PICK = null;
   searchInput.value = '';
   FILTERS.forEach(el => { el.value = ''; });
   MAP.pick = '';
@@ -857,6 +906,9 @@ function townOf(lat, lon) {
 }
 
 const locName  = d => (d['採集地'] || '').replace(/\s+/g, ' ').trim();
+// 鄉鎮顯示名稱：英文模式用官方英文名（I18N.town / townShort，lib/place-en.js）；沒有座標的地點名維持原文
+const locLabel = g => g.county ? I18N.town(g.county, g.short) : g.label;
+const locShort = g => g.county ? I18N.townShort(g.county, g.short) : g.short;
 // 地點簡稱：去掉括號內的地址、開頭的縣市名，只留第一段（「花蓮縣 美崙溪 堤防邊」→「美崙溪」）
 const shortLoc = n => (n.replace(/[（(].*$/, '').replace(/^\S{2}[縣市]\s+/, '').trim().split(' ')[0] || n).slice(0, 14);
 // 「地點」選單用的名稱：去掉括號內的地址與開頭縣市名，保留描述（「沙婆噹 上游河道邊」）
@@ -916,7 +968,7 @@ function fillSites(counts, keep, flat) {
   items.forEach(({ id, s }) => {
     if (!flat && s.loc !== cur) {
       cur = s.loc; og = document.createElement('optgroup');
-      og.label = LOC.groups.get(s.loc)?.label || '其他'; siteFilter.appendChild(og);
+      og.label = LOC.groups.has(s.loc) ? locLabel(LOC.groups.get(s.loc)) : '其他'; siteFilter.appendChild(og);
     }
     const opt = document.createElement('option');
     opt.value = id; opt.textContent = counts.get(id) ? `${s.name}（${counts.get(id)}）` : s.name;
@@ -932,14 +984,14 @@ function fillLocality(counts, keep) {
   const rank = c => { const i = COUNTY_ORDER.indexOf(c); return i < 0 ? (c ? 98 : 99) : i; };
   const byCounty = new Map();
   [...counts.keys()].map(id => ({ id, g: LOC.groups.get(id) })).filter(x => x.g)
-    .sort((a, b) => rank(a.g.county) - rank(b.g.county) || a.g.short.localeCompare(b.g.short, 'zh-Hant'))
+    .sort((a, b) => rank(a.g.county) - rank(b.g.county) || locShort(a.g).localeCompare(locShort(b.g), I18N.L('zh-Hant', 'en')))
     .forEach(x => { const c = x.g.county || '沒有座標'; (byCounty.get(c) || byCounty.set(c, []).get(c)).push(x); });
   localityFilter.innerHTML = '<option value="">全部鄉鎮</option>';
   byCounty.forEach((items, county) => {
-    const og = document.createElement('optgroup'); og.label = county;
+    const og = document.createElement('optgroup'); og.label = I18N.t(I18N.place(county));
     items.forEach(({ id, g }) => {
       const opt = document.createElement('option');
-      opt.value = id; opt.textContent = counts.get(id) ? `${g.short}（${counts.get(id)}）` : g.short;
+      opt.value = id; opt.textContent = counts.get(id) ? `${locShort(g)}${I18N.L('（', ' (')}${counts.get(id)}${I18N.L('）', ')')}` : locShort(g);
       og.appendChild(opt);
     });
     localityFilter.appendChild(og);
@@ -1119,7 +1171,7 @@ function speciesInfo(key, rows) {
     subgenus: most(rows.map(d => d.subgenus)),
     group: most(rows.map(d => d._group)),
     // 採集地以鄉鎮為單位（例如「臺南市南化區」）；沒有座標的用地點簡稱
-    sites: [...new Set(rows.map(d => { const g = LOC.groups.get(d._loc); return g ? (g.county ? g.label : g.short) : ''; }).filter(Boolean))],
+    sites: [...new Set(rows.map(d => { const g = LOC.groups.get(d._loc); return g ? (g.county ? locLabel(g) : g.short) : ''; }).filter(Boolean))],
     hosts: [...new Set(rows.map(d => d['寄主']).filter(h => h && !/^(NA|N\/A|-)$/i.test(h)))],
     sexes,
     first: dates[0]?.s || '', last: dates[dates.length - 1]?.s || '',
@@ -1174,7 +1226,7 @@ function renderSpeciesPanel(f) {
       <div class="sp-rows">
         ${row('種群', info.group ? escapeHtml(info.group) : '')}
         ${row('標本', `<b>${info.rows.length}</b> 隻${sexTxt ? `（${sexTxt}）` : ''}`)}
-        ${row('採集地', info.sites.length ? `<b>${info.sites.length}</b> 個鄉鎮：${info.sites.map(escapeHtml).join('、')}` : '')}
+        ${row('採集地', info.sites.length ? `<b>${info.sites.length}</b> 個鄉鎮：${info.sites.map(escapeHtml).join(I18N.L('、', '; '))}` : '')}
         ${row('寄主', info.hosts.map(escapeHtml).join('、'))}
         ${row('外部資料庫', externalLinks(info.genus, info.species))}
         ${row('參考文獻', note.refs ? richText(note.refs) : '')}
@@ -1246,6 +1298,7 @@ function openSpecies(key) {
 }
 function syncSpeciesHash() {
   if (viewer.classList.contains('open')) return;
+  if (PICK) { setHash(PICK.hash); return; }
   setHash(speciesFilter.value ? 'sp=' + speciesFilter.value : '');
 }
 speciesToggle.addEventListener('click', () => setSpeciesView(!SPECIES_VIEW));

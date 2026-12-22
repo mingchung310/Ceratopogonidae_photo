@@ -36,7 +36,8 @@ const refs = parseCSV(csv.replace(/^﻿/, '')).map(r => ({
   sub: isNA((r['Subgenus'] || '').trim()) ? '' : (r['Subgenus'] || '').trim().replace(/\?$/, ''),
   species: (r['Species'] || '').trim(),
   seq: D.cleanRef(r['DNA_Coi']),
-})).filter(r => r.seq.length >= 100);
+  qual: (r['COi品質'] || '').trim(),
+})).filter(r => r.seq.length >= 100 && !D.held(r.id, r.qual));
 const n = refs.length;
 console.log(`${n} 條序列，兩兩比對中…`);
 
@@ -68,13 +69,16 @@ function cleanZh(s) {
 const top = arr => { const c = new Map(); arr.forEach(x => c.set(x, (c.get(x) || 0) + 1)); return [...c.entries()].sort((a, b) => b[1] - a[1]); };
 const otus = cl.map(ix => {
   const R = ix.map(i => refs[i]);
-  const zh = top(R.map(r => cleanZh(r.zh))).map(x => x[0]);
-  const sci = top(R.filter(r => r.species && !isNA(r.species) && /^[a-z]/.test(r.species))
-    .map(r => `${r.genus} ${r.species.replace(/\?+$/, '')}`)).map(x => x[0]);
+  // 名稱以 OTU 為準：有學名（已鑑定）的標本 → 列學名與這些標本的中文名；
+  // 整群都沒有學名 → 只列中文名並標「暫定」（tent）
+  const ided = R.filter(r => r.species && !isNA(r.species) && /^[a-z]/.test(r.species));
+  const tent = !ided.length;
+  const zh = top((tent ? R : ided).map(r => cleanZh(r.zh))).map(x => x[0]);
+  const sci = top(ided.map(r => `${r.genus} ${r.species.replace(/\?+$/, '')}`)).map(x => x[0]);
   const genus = top(R.map(r => r.genus))[0][0];
   const sub = (top(R.map(r => r.sub).filter(Boolean))[0] || [''])[0];
   const spKey = (top(R.filter(r => r.species).map(r => `${r.genus} ${r.species}`))[0] || [''])[0];
-  return { zh: zh.filter(z => z !== '未定名' || zh.length === 1), sci, genus, sub, spKey, members: R.map(r => r.id), ix };
+  return { zh: zh.filter(z => z !== '未定名' || zh.length === 1), sci, tent, genus, sub, spKey, members: R.map(r => r.id), ix };
 });
 
 // ── NJ ──
@@ -139,4 +143,4 @@ const out = `// 由 tools/build_dna_tree.js 產生，請勿手動修改（${toda
   `window.DNA_TREE = ${JSON.stringify({ built: today, nSeq: n, cut: OTU_CUT, otus: outOtus, tree: round(tree) })};\n`;
 fs.writeFileSync(path.join(ROOT, 'lib/dna-tree.js'), out);
 console.log(`完成：${outOtus.length} 個 OTU → lib/dna-tree.js`);
-outOtus.forEach((o, k) => console.log(String(k + 1).padStart(2), o.members.length, o.zh.join(' / '), '|', o.sci.join(', '), '|', o.sub));
+outOtus.forEach((o, k) => console.log(String(k + 1).padStart(2), o.members.length, o.zh.join(' / ') + (o.tent ? '（暫定）' : ''), '|', o.sci.join(', '), '|', o.sub));

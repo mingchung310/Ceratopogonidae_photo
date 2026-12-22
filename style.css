@@ -710,6 +710,7 @@
     }
     /* 小張原圖（解析度低，不放大） */
     .fig-float-right.fig-small, .fig-float-left.fig-small { max-width: 220px; }
+    figcaption .cap-title { color: #facc15; }
 
     /* ── Footer ──────────────────────────────────────────────────── */
     footer {
@@ -1203,6 +1204,11 @@
     .wk-reg.link { cursor: pointer; }
     .wk-reg.link:hover ellipse, .wk-reg.link:focus-visible ellipse { fill: rgba(var(--accent-rgb),0.25); stroke: #0891b2; stroke-dasharray: none; }
     .wk-reg.link:focus { outline: none; }
+    .wk-figure { margin: 0; }
+    .wk-figure .wk-reg text { opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+    .wk-figure .wk-reg.on text, .wk-figure .wk-reg.link:hover text, .wk-figure .wk-reg.link:focus-visible text { opacity: 1; }
+    .wk-cite { font-size: 0.72rem; line-height: 1.6; color: var(--muted); margin-top: 0.45rem; overflow-wrap: anywhere; }
+    .wk-cite a { color: var(--accent-text); }
     .wk-q.wk-extra { border-style: dashed; }
     .wk-qhead { display: flex; gap: 0.8rem; margin-bottom: 0.7rem; }
     .wk-no { font-family: var(--mono); color: var(--accent); font-size: 0.9rem; padding-top: 0.1rem; }
@@ -1286,6 +1292,10 @@
       .site-title { font-size: 0.8rem; letter-spacing: 0.02em; }
       .tab-btn { padding: 0 0.45rem; font-size: 0.8rem; letter-spacing: 0.02em; }
     }
+
+    /* 翅斑檢索「(建構中)」標示（分頁與標題） */
+    .wip-tag { font-size: 0.72em; margin-left: 0.25em; opacity: 0.75; letter-spacing: 0; white-space: nowrap; }
+    h1 .wip-tag { font-size: 0.5em; vertical-align: middle; }
 
     /* 物種介紹：自己寫的介紹文字與參考文獻 */
     .sp-intro { margin: 0.2rem 0 0.9rem; }
@@ -1633,16 +1643,29 @@
     .dt-hint { position: absolute; left: 0.4rem; bottom: 0.4rem; font: 0.68rem var(--mono); letter-spacing: 0.1em; color: var(--accent-text); background: rgba(7,11,18,0.85); border: 1px solid rgba(var(--accent-rgb),0.3); padding: 0.35rem 0.5rem; pointer-events: none; }
     .dt-svg { overflow: visible; }
 
-    .dt-ring { fill: none; stroke: rgba(var(--accent-rgb),0.13); stroke-width: 1; stroke-dasharray: 2 5; }
-    .dt-ring-o { stroke: rgba(var(--accent-rgb),0.35); stroke-dasharray: none; }
-    .dt-cross { stroke: rgba(var(--accent-rgb),0.07); stroke-width: 1; }
-    .dt-tk { stroke: rgba(var(--accent-rgb),0.3); stroke-width: 1; }
-    .dt-tkb { stroke: var(--accent); stroke-width: 1.6; }
-    .dt-sweep { transform-box: view-box; transform-origin: 50% 50%; animation: dtSpin 9s linear infinite; pointer-events: none; }
+    /* 綠底雷達（使用者選 A＋B） */
+    .dt-disk { stroke: #3dff8a; stroke-opacity: 0.55; stroke-width: 1.5; }
+    .dt-ring { fill: none; stroke: #3dff8a; stroke-opacity: 0.28; stroke-width: 1; }
+    .dt-ring-o { stroke-opacity: 0.6; }
+    .dt-cross { stroke: #3dff8a; stroke-opacity: 0.25; stroke-width: 1; }
+    .dt-tk { stroke: #3dff8a; stroke-opacity: 0.5; stroke-width: 1; }
+    .dt-tkb { stroke-opacity: 1; stroke-width: 1.8; }
+    .dt-sweep-line { stroke: #3dff8a; stroke-width: 2; opacity: 0.9; }
+    .dt-blips { pointer-events: none; }
+    .dt-blip { opacity: 0; animation: dtPhos 10s linear both; }   /* 時長 = 掃描一圈：亮到下一圈掃到才換 */
+    .dt-ph-glow { fill: #ffffff; opacity: 0.7; filter: blur(3px); }
+    .dt-ph-core { fill: #ffffff; filter: drop-shadow(0 0 6px #ffffff) drop-shadow(0 0 3px #ffffff); }
+    @keyframes dtPhos { 0% { opacity: 0; } 1% { opacity: 1; } 4% { opacity: 0.7; } 6% { opacity: 1; } 100% { opacity: 1; } }
+
+    .dt-sweep { transform-box: view-box; transform-origin: 50% 50%; animation: dtSpin 10s linear infinite; pointer-events: none; }
     @keyframes dtSpin { to { transform: rotate(360deg); } }
     .dt-sub { fill: none; stroke-width: 5; stroke-linecap: butt; opacity: 0.85; filter: drop-shadow(0 0 4px currentColor); }
     .dt-br path { stroke: #3d7d93; stroke-width: 1.5; filter: drop-shadow(0 0 2px rgba(var(--accent-rgb),0.45)); }
     .dt-br path[stroke] { stroke-width: 2; filter: drop-shadow(0 0 3px rgba(var(--accent-rgb),0.5)); }
+    /* 使用者要求：樹枝與物種點調暗，讓雷達光點更顯眼 */
+    .dt-br path { stroke-opacity: 0.35; filter: none; }
+    .dt-br path.dt-q, .dt-br path.dt-hl { stroke-opacity: 1; }
+    .dt-tip { opacity: 0.3; }
     .dt-hud text { font: 500 13px var(--mono); fill: var(--accent-text); letter-spacing: 0.25em; }
     .dt-hud .dt-hud2 { font-size: 10px; fill: var(--muted); letter-spacing: 0.15em; }
     .dt-scale { opacity: 0.8; }
@@ -1653,6 +1676,7 @@
     .dt-leaf:hover text .dt-zh { filter: drop-shadow(0 0 4px rgba(var(--accent-rgb),0.8)); }
     @media (prefers-reduced-motion: reduce) {
       .dt-sweep { animation: none; display: none; }
+      .dt-blips { display: none; }
       .dt-anim .dt-br path { animation: none; stroke-dashoffset: 0; }
       .dt-anim .dt-labels, .dt-anim .dt-ringsub { animation: none; opacity: 1; }
     }
