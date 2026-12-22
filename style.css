@@ -710,18 +710,31 @@
     }
     /* 小張原圖（解析度低，不放大） */
     .fig-float-right.fig-small, .fig-float-left.fig-small { max-width: 220px; }
-    figcaption .cap-title { color: #facc15; }
-    /* 同一隻蟲的兩張照片並排（等高） */
-    .fig-pair {
-      clear: both; max-width: 620px; margin: 1.2rem auto 1.6rem;
-      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    figcaption .cap-title, .photo-cap .cap-title { color: #facc15; }
+    /* 「什麼是庫蠓」照片列：圖片同比例同高，圖說在下，不擠壓文字 */
+    .photo-row { display: grid; gap: 1rem; margin: 1.4rem 0 1.8rem; }
+    .photo-row-2 { grid-template-columns: repeat(2, 1fr); max-width: 640px; margin-left: auto; margin-right: auto; }
+    .photo-row-3 { grid-template-columns: repeat(3, 1fr); }
+    .photo-row-3 .photo-duo { grid-column: span 2; }
+    .photo-card, .photo-duo {
+      margin: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--navy2); box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      display: flex; flex-direction: column;
     }
-    .fig-pair-imgs { display: flex; gap: 2px; background: var(--border); }
-    .fig-pair-imgs img { display: block; width: 100%; min-width: 0; aspect-ratio: 197/215; object-fit: cover; }
-    .fig-pair figcaption {
-      font-size: 0.72rem; color: var(--muted); text-align: center;
-      padding: 0.45rem 0.75rem; background: var(--navy2); font-style: italic; line-height: 1.5;
+    .photo-duo-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--border); }
+    .photo-card img, .photo-duo-imgs img {
+      display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #000;
+    }
+    .photo-card figcaption, .photo-duo .photo-cap {
+      margin: 0; font-size: 0.74rem; color: var(--muted); text-align: center;
+      padding: 0.55rem 0.75rem 0.65rem; font-style: italic; line-height: 1.55;
+    }
+    @media (max-width: 640px) {
+      .photo-row { gap: 0.6rem; }
+      .photo-row-3 { grid-template-columns: 1fr; }
+      .photo-row-3 .photo-duo { grid-column: auto; }
+      .photo-row-3 .photo-card { width: 72%; justify-self: center; }
+      .photo-card figcaption, .photo-duo .photo-cap { font-size: 0.7rem; padding: 0.45rem 0.5rem 0.55rem; }
     }
 
     /* ── Footer ──────────────────────────────────────────────────── */
