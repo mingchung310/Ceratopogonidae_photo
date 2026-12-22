@@ -1654,14 +1654,14 @@
     .dt-tkb { stroke-opacity: 1; stroke-width: 1.8; }
     .dt-sweep-line { stroke: #3dff8a; stroke-width: 1.5; opacity: 0.25; }
     .dt-blips { pointer-events: none; }
-    .dt-blip { opacity: 0; animation: dtPhos 1.333s linear both; }   /* 時長 = 掃描一圈：亮到下一圈掃到才換 */
+    .dt-blip { opacity: 0; animation: dtPhos 2s linear both; }   /* 時長 = 掃描一圈：亮到下一圈掃到才換 */
     .dt-ph-glow { fill: #ffffff; opacity: 0.7; filter: blur(3px); }
     .dt-ph-core { fill: #ffffff; filter: drop-shadow(0 0 6px #ffffff) drop-shadow(0 0 3px #ffffff); }
     .dt-jet { pointer-events: none; }
     .dt-jet-dot { fill: #ffffff; filter: drop-shadow(0 0 5px #ffffff) drop-shadow(0 0 2px #3dff8a); }
     @keyframes dtPhos { 0% { opacity: 0; } 1% { opacity: 1; } 4% { opacity: 0.7; } 6% { opacity: 1; } 100% { opacity: 1; } }
 
-    .dt-sweep { transform-box: view-box; transform-origin: 50% 50%; animation: dtSpin 1.333s linear infinite; pointer-events: none; }
+    .dt-sweep { transform-box: view-box; transform-origin: 50% 50%; animation: dtSpin 2s linear infinite; pointer-events: none; }
     @keyframes dtSpin { to { transform: rotate(360deg); } }
     .dt-sub { fill: none; stroke-width: 5; stroke-linecap: butt; opacity: 0.85; filter: drop-shadow(0 0 4px currentColor); }
     .dt-br path { stroke: #3d7d93; stroke-width: 1.5; filter: drop-shadow(0 0 2px rgba(var(--accent-rgb),0.45)); }
