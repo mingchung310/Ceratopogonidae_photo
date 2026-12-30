@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css?v=ec929f11">
-  <link rel="stylesheet" href="style.css?v=b438998f">
+  <link rel="stylesheet" href="style.css?v=0d575754">
   <script src="lib/i18n.js?v=76a8a8a3"></script>
 </head>
 <body>
@@ -197,7 +197,7 @@
 <script src="lib/taiwan-towns.js?v=fd673b7a"></script>
 <script src="lib/place-en.js?v=5f8de29d"></script>
 <script src="lib/wing-key-data.js?v=877bd999"></script>
-<script src="lib/species-notes.js?v=e74d7d4f"></script>
+<script src="lib/species-notes.js?v=11a9c4fa"></script>
 <script src="lib/wing-key.js?v=b843cba9"></script>
 <script>
 'use strict';
@@ -1208,6 +1208,24 @@ function richText(t) {
     `<p>${escapeHtml(p).replace(/\*([^*\n]+)\*/g, '<i>$1</i>').replace(/\n/g, '<br>')}</p>`).join('');
 }
 
+// 物種介紹：標題寫成【標題▼】（英文 [Title▼]）的段落會先收合，點標題才展開；到下一個標題為止
+function introHtml(t) {
+  const HEAD = /^(?:【(.+?)(▼?)】|\[(.+?)(▼?)\])[ \t]*$/;
+  const secs = [{ lines: [] }];
+  String(t).trim().split(/\r?\n/).forEach(l => {
+    const m = l.match(HEAD);
+    if (m) secs.push({ fold: m[2] || m[4] ? (m[1] || m[3]) : '', lines: m[2] || m[4] ? [] : [l] });
+    else secs[secs.length - 1].lines.push(l);
+  });
+  return secs.map(s => {
+    const body = s.lines.join('\n').trim();
+    if (!body) return '';
+    if (!s.fold) return richText(body);
+    const head = richText(s.fold).replace(/^<p>|<\/p>$/g, '');
+    return `<details class="sp-fold"><summary>${head}</summary>${richText(body)}</details>`;
+  }).join('');
+}
+
 // 參考文獻：一行一筆，網址可點；超過 5 筆先收合
 function refsHtml(t) {
   const items = String(t).split('\n').map(l => l.trim()).filter(Boolean);
@@ -1231,7 +1249,7 @@ function renderSpeciesPanel(f) {
       <p class="sp-kicker">SPECIES · 物種介紹</p>
       <h2>${escapeHtml(info.zh || info.species)}</h2>
       <p class="sp-sci">${sciHtml(info)}</p>
-      ${note.intro ? `<div class="sp-intro">${richText(note.intro)}</div>` : ''}
+      ${note.intro ? `<div class="sp-intro">${introHtml(note.intro)}</div>` : ''}
       <div class="sp-rows">
         ${row('種群', info.group ? escapeHtml(info.group) : '')}
         ${row('標本', `<b>${info.rows.length}</b> 隻${sexTxt ? `（${sexTxt}）` : ''}`)}

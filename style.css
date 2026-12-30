@@ -1303,6 +1303,9 @@
     .sp-intro { margin: 0.2rem 0 0.9rem; }
     .sp-intro p { font-size: 0.92rem; line-height: 1.9; color: var(--text); margin-bottom: 0.5rem; }
     .sp-row > div p + p { margin-top: 0.2rem; }
+    .sp-fold { margin-bottom: 0.5rem; }
+    .sp-fold summary { cursor: pointer; font-size: 0.92rem; line-height: 1.9; color: var(--accent-text); }
+    .sp-fold[open] { border-left: 2px solid rgba(var(--accent-rgb),0.35); padding-left: 0.8rem; }
     .sp-refs summary { cursor: pointer; color: var(--accent-text); }
     .sp-refs p { margin-top: 0.4rem; overflow-wrap: anywhere; }
     .sp-refs a { color: var(--accent-text); }
