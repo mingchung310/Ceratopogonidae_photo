@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@300;400;600&display=swap">
   <link rel="stylesheet" href="lib/leaflet/leaflet.css?v=ec929f11">
-  <link rel="stylesheet" href="style.css?v=e2143802">
+  <link rel="stylesheet" href="style.css?v=b438998f">
   <script src="lib/i18n.js?v=76a8a8a3"></script>
 </head>
 <body>
@@ -197,7 +197,7 @@
 <script src="lib/taiwan-towns.js?v=fd673b7a"></script>
 <script src="lib/place-en.js?v=5f8de29d"></script>
 <script src="lib/wing-key-data.js?v=877bd999"></script>
-<script src="lib/species-notes.js?v=2c45aeb9"></script>
+<script src="lib/species-notes.js?v=3ad9243a"></script>
 <script src="lib/wing-key.js?v=b843cba9"></script>
 <script>
 'use strict';
@@ -1208,6 +1208,15 @@ function richText(t) {
     `<p>${escapeHtml(p).replace(/\*([^*\n]+)\*/g, '<i>$1</i>').replace(/\n/g, '<br>')}</p>`).join('');
 }
 
+// 參考文獻：一行一筆，網址可點；超過 5 筆先收合
+function refsHtml(t) {
+  const items = String(t).split('\n').map(l => l.trim()).filter(Boolean);
+  const list = items.map(l => richText(l).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`)).join('');
+  return items.length > 5
+    ? `<details class="sp-refs"><summary>${I18N.L(`共 ${items.length} 筆，點開看全部`, `${items.length} references (click to show)`)}</summary>${list}</details>`
+    : list;
+}
+
 // 選了某個種 → 表格上方出現這個種的介紹
 function renderSpeciesPanel(f) {
   if (!f.sp || SPECIES_VIEW) { speciesPanel.hidden = true; return; }
@@ -1229,7 +1238,7 @@ function renderSpeciesPanel(f) {
         ${row('採集地', info.sites.length ? `<b>${info.sites.length}</b> 個鄉鎮：${info.sites.map(escapeHtml).join(I18N.L('、', '; '))}` : '')}
         ${row('寄主', info.hosts.map(escapeHtml).join('、'))}
         ${row('外部資料庫', externalLinks(info.genus, info.species))}
-        ${row('參考文獻', note.refs ? richText(note.refs) : '')}
+        ${row('參考文獻', note.refs ? refsHtml(note.refs) : '')}
       </div>
       <button type="button" class="copy-link sp-copy">🔗 複製這個物種的連結</button>
     </div>`;
